@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TX-DECK 84 // Transmissor de Bancada</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <main class="tx-shell is-off" id="tx-shell">
+    <header class="tx-head">
+      <div class="tx-brand">
+        <span id="onair-led" class="led red"></span>
+        <div>
+          <h1>TX-DECK 84</h1>
+          <span class="sub">AMATEUR / BENCH TRANSMITTER // AF • MW • SW • VHF</span>
+        </div>
+      </div>
+
+      <div class="tx-head-right">
+        <span id="warm-badge" class="badge muted">OFF</span>
+        <span id="clip-badge" class="badge muted">MOD: OK</span>
+        <span id="onair-badge" class="badge onair">ON AIR</span>
+      </div>
+    </header>
+
+    <!-- Linha superior: Chave principal + Medidor analógico + VFO -->
+    <section class="tx-top">
+      <div class="meter-box">
+        <div class="meter-scale">
+          <div class="meter-arc"></div>
+          <div id="meter-needle" class="meter-needle"></div>
+          <span class="m-lbl l1" id="m-lbl-1">0</span>
+          <span class="m-lbl l2" id="m-lbl-2">50</span>
+          <span class="m-lbl l3" id="m-lbl-3">100</span>
+          <span class="m-lbl l4" id="m-lbl-4">PK</span>
+        </div>
+        <div class="meter-foot">
+          <div class="meter-modes">
+            <button type="button" class="mini-btn active" data-meter="VU">VU/MOD</button>
+            <button type="button" class="mini-btn" data-meter="RF">RF OUT</button>
+            <button type="button" class="mini-btn" data-meter="SWR">SWR</button>
+          </div>
+          <strong id="meter-val">--</strong>
+        </div>
+      </div>
+
+      <div class="vfo-box">
+        <div class="vfo-top">
+          <span id="band-tag" class="tag">SW</span>
+          <span id="mode-tag" class="tag mode">AM</span>
+          <span id="swr-tag" class="tag">SWR 1.0:1</span>
+          <span id="leak-tag" class="tag muted">BAIXO</span>
+        </div>
+
+        <div class="vfo-digits">
+          <strong id="vfo-display">7.050</strong>
+          <span id="vfo-unit">MHz</span>
+        </div>
+
+        <div class="vfo-sub">
+          <span>POT: <strong id="pwr-readout">5.0 W</strong></span>
+          <span>ENT: <strong id="src-readout">TONE</strong></span>
+        </div>
+
+        <div class="power-switch">
+          <button type="button" class="sw-btn active" data-state="OFF">OFF</button>
+          <button type="button" class="sw-btn" data-state="STANDBY">STANDBY</button>
+          <button type="button" class="sw-btn tx" data-state="TX">TX (ON AIR)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dial VFO + FINE -->
+    <section class="vfo-dial-box">
+      <div class="ctrl-head">
+        <span class="lbl">VFO PRINCIPAL</span>
+        <span id="vfo-range" class="hint">3.0 – 18.0 MHz</span>
+      </div>
+      <input id="slider-vfo" class="tx-slider amber" type="range" min="3000" max="18000" step="1" value="7050" />
+      <div class="ctrl-head">
+        <span class="lbl">FINE (±25 kHz)</span>
+        <span id="fine-readout" class="hint">+0.0 kHz</span>
+      </div>
+      <input id="slider-fine" class="tx-slider" type="range" min="-25" max="25" step="0.5" value="0" />
+    </section>
+
+    <!-- Grid de controles físicos -->
+    <section class="ctrl-grid">
+      <div class="ctrl-card">
+        <span class="lbl">BANDA</span>
+        <div class="btn-row">
+          <button type="button" class="key-btn" data-band="AF/LINE">AF</button>
+          <button type="button" class="key-btn" data-band="MW">MW</button>
+          <button type="button" class="key-btn active" data-band="SW">SW</button>
+          <button type="button" class="key-btn" data-band="VHF">VHF</button>
+        </div>
+      </div>
+
+      <div class="ctrl-card">
+        <span class="lbl">MODULAÇÃO</span>
+        <div class="btn-row">
+          <button type="button" class="key-btn active" data-mode="AM">AM</button>
+          <button type="button" class="key-btn" data-mode="FM">FM</button>
+          <button type="button" class="key-btn" data-mode="CW">CW</button>
+          <button type="button" class="key-btn" data-mode="AFSK">AFSK</button>
+        </div>
+      </div>
+
+      <div class="ctrl-card">
+        <span class="lbl">INPUT (FONTE)</span>
+        <select id="sel-input" class="tx-select">
+          <option value="TONE">TONE (Calibração)</option>
+          <option value="TAPE">TAPE (K7 Deck)</option>
+          <option value="PC / DATA">PC / DATA</option>
+          <option value="KEY">KEY (Manual CW)</option>
+        </select>
+        <span id="input-meta" class="hint">Sinal interno 1 kHz</span>
+      </div>
+
+      <div class="ctrl-card">
+        <span class="lbl">MANIPULADOR CW</span>
+        <button id="btn-cw-key" type="button" class="cw-key">KEY / SPACE</button>
+        <span class="hint">Segure para transmitir traço</span>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-head">
+          <span class="lbl">DRIVE / GAIN</span>
+          <span id="drive-readout" class="hint">55%</span>
+        </div>
+        <input id="slider-drive" class="tx-slider" type="range" min="0" max="100" step="1" value="55" />
+        <span class="hint">Acima de 70%: clipping/harmônicos</span>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-head">
+          <span class="lbl">RF POWER</span>
+          <span id="rfpwr-readout" class="hint">5.0 W</span>
+        </div>
+        <input id="slider-power" class="tx-slider red" type="range" min="0" max="100" step="1" value="35" />
+        <span class="hint">mW até 100 W (vaza vizinhos)</span>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-head">
+          <span class="lbl">TUNE (CASAMENTO)</span>
+          <span id="tune-readout" class="hint">50</span>
+        </div>
+        <input id="slider-tune" class="tx-slider amber" type="range" min="0" max="100" step="1" value="50" />
+        <span class="hint">Ajuste para SWR 1.0:1</span>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="ctrl-head">
+          <span class="lbl">LOAD (ANTENA)</span>
+          <span id="load-readout" class="hint">50</span>
+        </div>
+        <input id="slider-load" class="tx-slider amber" type="range" min="0" max="100" step="1" value="50" />
+        <span class="hint">Compensa impedância da carga</span>
+      </div>
+    </section>
+
+    <footer class="tx-foot">
+      <span>ÁUDIO MONITOR (SIDETONE):</span>
+      <button id="btn-mute" type="button" class="mini-btn">SOM: ON</button>
+    </footer>
+  </main>
+
+  <script type="module" src="./js/tx.js"></script>
+</body>
+</html>

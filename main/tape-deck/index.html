@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>K7-DECK 84 // Gravador de Fita Cassete</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <main class="deck-shell">
+    <header class="deck-header">
+      <div class="deck-brand">
+        <span class="power-dot on"></span>
+        <div>
+          <h1>K7-DECK 84</h1>
+          <span class="sub">STEREO CASSETTE DATA RECORDER // COMPACT-84</span>
+        </div>
+      </div>
+
+      <div class="deck-status-strip">
+        <span id="status-badge" class="badge">STOP</span>
+        <span id="rf-badge" class="badge muted">RF: OFF</span>
+      </div>
+    </header>
+
+    <section class="deck-face">
+      <!-- Compartimento da Fita -->
+      <div class="cassette-bay">
+        <div id="cassette-body" class="cassette-body">
+          <div class="cassette-label">
+            <span id="tape-side-badge" class="side-tag">A</span>
+            <div class="label-lines">
+              <strong id="tape-label">FITA-01</strong>
+              <span id="tape-meta">VIRGEM • 05:00</span>
+            </div>
+            <span class="type-tag">C-10</span>
+          </div>
+
+          <div class="reel-window">
+            <div class="reel left" id="reel-left">
+              <div class="reel-tape" id="tape-pack-left"></div>
+              <div class="reel-hub">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+
+            <div class="tape-bridge">
+              <div class="window-ticks"></div>
+            </div>
+
+            <div class="reel right" id="reel-right">
+              <div class="reel-tape" id="tape-pack-right"></div>
+              <div class="reel-hub">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cassette-screws">
+            <i></i><i></i>
+          </div>
+        </div>
+        <div id="bay-empty-msg" class="bay-empty" hidden>COMPARTIMENTO VAZIO</div>
+      </div>
+
+      <!-- Painel direito: Contador + VU + Roteamento -->
+      <div class="deck-telemetry">
+        <div class="counter-box">
+          <div class="counter-readout">
+            <span class="lbl">CONTADOR</span>
+            <strong id="tape-counter">000</strong>
+          </div>
+          <div class="time-readout">
+            <span id="tape-time">00:00 / 05:00</span>
+            <span id="tape-blocks">0 / 75 BLK</span>
+          </div>
+        </div>
+
+        <div class="vu-box">
+          <div class="vu-row">
+            <span>L</span>
+            <div class="vu-track"><div id="vu-left" class="vu-fill"></div></div>
+          </div>
+          <div class="vu-row">
+            <span>R</span>
+            <div class="vu-track"><div id="vu-right" class="vu-fill"></div></div>
+          </div>
+          <div class="vu-foot">
+            <span id="seg-indicator">SEM TRECHO</span>
+            <span id="snr-indicator">SNR -- dB</span>
+          </div>
+        </div>
+
+        <div class="routing-grid">
+          <label class="route-ctrl">
+            <span>ORIGEM</span>
+            <select id="sel-source">
+              <option value="TV RF">TV RF</option>
+              <option value="RF DECK">RF DECK</option>
+              <option value="MIC / LINE">MIC / LINE</option>
+              <option value="TERMON-84">TERMON-84</option>
+            </select>
+          </label>
+
+          <label class="route-ctrl">
+            <span>SAÍDA</span>
+            <select id="sel-output">
+              <option value="ALTO-FALANTE">ALTO-FALANTE</option>
+              <option value="PC / DATA">PC / DATA</option>
+            </select>
+          </label>
+
+          <div class="route-ctrl">
+            <span>LADO</span>
+            <div class="side-buttons">
+              <button id="btn-side-a" type="button" class="mini-btn active">A</button>
+              <button id="btn-side-b" type="button" class="mini-btn">B</button>
+            </div>
+          </div>
+
+          <div class="route-ctrl">
+            <span>ÁUDIO</span>
+            <div class="side-buttons">
+              <button id="btn-mute" type="button" class="mini-btn">SOM: ON</button>
+              <button id="btn-fx" type="button" class="mini-btn active">FX K7: ON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Barra Física de Transporte -->
+    <section class="transport-bar">
+      <button id="btn-rec" class="key-btn rec" type="button"><i class="led"></i>REC</button>
+      <button id="btn-play" class="key-btn play" type="button"><i class="led"></i>PLAY</button>
+      <button id="btn-pause" class="key-btn" type="button">PAUSE</button>
+      <button id="btn-rew" class="key-btn" type="button">REW</button>
+      <button id="btn-ff" class="key-btn" type="button">FF</button>
+      <button id="btn-stop" class="key-btn active" type="button">STOP</button>
+      <button id="btn-eject" class="key-btn eject" type="button">EJECT</button>
+    </section>
+
+    <!-- Timeline discreta dos segmentos da fita atual -->
+    <section class="timeline-box">
+      <div class="timeline-head">
+        <span>FITAS // SEGMENTOS DO LADO <strong id="tl-side">A</strong></span>
+        <span id="tl-summary">0s usados / 300s livres</span>
+      </div>
+      <div id="timeline-track" class="timeline-track">
+        <div id="timeline-head" class="timeline-playhead"></div>
+      </div>
+    </section>
+
+    <!-- Gaveta de Fitas -->
+    <section class="drawer-box">
+      <div class="drawer-head">
+        <span>GAVETA</span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="btn-add-local" type="button" class="mini-btn">+ Adicionar / Gravar Fita (Local)</button>
+          <button id="btn-erase-side" type="button" class="mini-btn danger">APAGAR LADO</button>
+        </div>
+        <input id="local-tape-input" type="file" accept="audio/*" multiple hidden />
+      </div>
+      <div id="tape-drawer" class="tape-drawer"></div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/tape.js"></script>
+</body>
+</html>

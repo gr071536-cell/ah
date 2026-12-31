@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BANCADA-84 // Estação de Trabalho</title>
+  <script>
+    if (new URLSearchParams(window.location.search).has('focus')) {
+      document.documentElement.classList.add('has-focus-param');
+    }
+  </script>
+  <style>
+    html.has-focus-param .workbench-stage {
+      visibility: hidden;
+    }
+    :root {
+      --desk-bg: #151619;
+      --desk-vignette: #0f1012;
+      --surface: #1b1d21;
+      --surface-elev: #22252b;
+      --surface-hi: #2b2f37;
+      --border: #32363f;
+      --border-soft: rgba(255, 255, 255, 0.06);
+      --text: #e2e4e9;
+      --muted: #8a909e;
+      --dim: #5e6370;
+      --led-on: #34d399;
+      --amber: #d9a043;
+      --paper-bg: #ebe3d0;
+      --paper-ink: #1f1c16;
+      --paper-rule: rgba(65, 55, 38, 0.16);
+      --folder-bg: #201f1c;
+      --shadow-slot: 0 10px 28px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+      --dock-h: 44px;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background:
+        radial-gradient(circle at 50% 0%, #1c1e23 0%, var(--desk-bg) 52%, var(--desk-vignette) 100%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ===== ÁREA PRINCIPAL (WORKBENCH STAGE) ===== */
+    .workbench-stage {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      padding: 10px;
+      position: relative;
+      transition: gap 0.18s ease;
+    }
+
+    .workbench-stage.mode-focus {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+    }
+
+    .slot {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      min-height: 0;
+      background: #090a0c;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: var(--shadow-slot);
+    }
+
+    .workbench-stage.mode-focus .slot.is-hidden {
+      display: none;
+    }
+
+    .slot-head {
+      height: 30px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 8px 0 10px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border-soft);
+      user-select: none;
+    }
+
+    .slot-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .slot-led {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--led-on);
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.55);
+      flex-shrink: 0;
+    }
+
+    .slot-name {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.7px;
+      color: #d6d9e0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-onair {
+      display: none;
+      align-items: center;
+      gap: 4px;
+      padding: 1px 6px;
+      border-radius: 3px;
+      background: rgba(127, 29, 29, 0.55);
+      border: 1px solid rgba(239, 68, 68, 0.7);
+      font-family: ui-monospace, monospace;
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      color: #fecaca;
+      flex-shrink: 0;
+    }
+
+    .slot-onair.is-live {
+      display: inline-flex;
+    }
+
+    .slot-onair i {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #ef4444;
+      box-shadow: 0 0 6px #ef4444;
+      display: block;
+    }
+
+    .slot-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    .slot-btn {
+      appearance: none;
+      height: 21px;
+      min-width: 24px;
+      padding: 0 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      border-radius: 4px;
+      font-size: 11px;
+      font-family: inherit;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .slot-btn:hover {
+      background: var(--surface-hi);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .slot-btn:focus-visible {
+      outline: 1px solid var(--amber);
+      outline-offset: 1px;
+    }
+
+    .slot iframe {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #07080a;
+    }
+
+    /* Menu discreto de troca de aparelho no slot */
+    .swap-menu {
+      position: absolute;
+      top: 26px;
+      right: 0;
+      min-width: 168px;
+      background: var(--surface-elev);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.6);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .swap-menu[hidden] {
+      display: none;
+    }
+
+    .swap-item {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 6px 8px;
+      color: var(--text);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .swap-item:hover:not(:disabled) {
+      background: var(--surface-hi);
+    }
+
+    .swap-item.is-current {
+      color: var(--amber);
+      border-color: rgba(217, 160, 67, 0.28);
+    }
+
+    .swap-item:disabled {
+      color: var(--dim);
+      cursor: not-allowed;
+    }
+
+    .swap-tag {
+      font-family: ui-monospace, monospace;
+      font-size: 9px;
+      color: var(--dim);
+    }
+
+    /* ===== DOCA DE EQUIPAMENTOS (WORKBENCH DOCK) ===== */
+    .workbench-dock {
+      flex-shrink: 0;
+      position: relative;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.35);
+      z-index: 20;
+    }
+
+    .dock-bar {
+      height: var(--dock-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 10px;
+    }
+
+    .workbench-dock.is-collapsed .dock-bar {
+      display: none;
+    }
+
+    .dock-collapse-handle {
+      appearance: none;
+      height: 18px;
+      width: 100%;
+      background: #17181c;
+      border: 0;
+      border-bottom: 1px solid var(--border-soft);
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: 1px;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .workbench-dock.is-collapsed .dock-collapse-handle {
+      display: flex;
+    }
+
+    .dock-collapse-handle:hover {
+      background: var(--surface-elev);
+      color: var(--text);
+    }
+
+    .dock-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .dock-brand {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      color: var(--muted);
+      padding-right: 8px;
+      border-right: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .dock-devices {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+    }
+
+    .dock-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #272a31 0%, #1d1f25 100%);
+      color: #d2d5dc;
+      border: 1px solid #383c47;
+      border-bottom: 2px solid #0e0f12;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .dock-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, #30343d 0%, #24272f 100%);
+      color: #f0f2f5;
+    }
+
+    .dock-btn .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #404552;
+    }
+
+    .dock-btn.is-active {
+      border-color: #515866;
+      color: #f3f4f6;
+      background: linear-gradient(180deg, #2f343e 0%, #23262e 100%);
+    }
+
+    .dock-btn.is-active .dot {
+      background: var(--led-on);
+      box-shadow: 0 0 6px rgba(52, 211, 153, 0.65);
+    }
+
+    .dock-btn.is-disabled {
+      background: transparent;
+      border-style: dashed;
+      border-color: #2f333c;
+      border-bottom-width: 1px;
+      color: var(--dim);
+      cursor: not-allowed;
+    }
+
+    .dock-btn.is-paper {
+      margin-left: 4px;
+      color: #dfd5be;
+      border-color: #4b4537;
+    }
+
+    .dock-btn.is-paper.is-open {
+      background: linear-gradient(180deg, #3c3629 0%, #2a261d 100%);
+      border-color: #7c6b47;
+      color: #f5ebd4;
+    }
+
+    .dock-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .bus-readout {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 10px;
+      color: var(--dim);
+      max-width: 240px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dock-toggle-btn {
+      appearance: none;
+      height: 24px;
+      padding: 0 7px;
+      background: transparent;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      color: var(--muted);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .dock-toggle-btn:hover {
+      background: var(--surface-hi);
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    /* ===== GAVETA DE PAPÉIS / EVIDÊNCIAS (DESK DRAWER) ===== */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 9, 11, 0.42);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .drawer-backdrop.is-open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .desk-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(410px, 92vw);
+      background: var(--folder-bg);
+      border-left: 1px solid #3f3b31;
+      box-shadow: -16px 0 38px rgba(0, 0, 0, 0.62);
+      transform: translateX(100%);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .desk-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .drawer-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #191815;
+    }
+
+    .drawer-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .drawer-title strong {
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: #e6dcc6;
+    }
+
+    .drawer-title span {
+      font-family: ui-monospace, monospace;
+      font-size: 10px;
+      color: #968c76;
+    }
+
+    .drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drawer-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #9c927d;
+      margin-bottom: 6px;
+    }
+
+    .note-composer {
+      background: #282621;
+      border: 1px solid #3f3b31;
+      border-radius: 6px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .note-composer input,
+    .note-composer textarea {
+      width: 100%;
+      background: #1a1916;
+      color: #ece4d3;
+      border: 1px solid #3c382f;
+      border-radius: 4px;
+      padding: 6px 8px;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      outline: none;
+      resize: vertical;
+    }
+
+    .note-composer input:focus,
+    .note-composer textarea:focus {
+      border-color: #7c6b47;
+    }
+
+    .note-composer-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-paper-add {
+      appearance: none;
+      background: #3b3426;
+      color: #f4ead4;
+      border: 1px solid #6b5c3e;
+      border-radius: 4px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-paper-add:hover {
+      background: #4b422f;
+    }
+
+    /* Folhas / Fichas com visual de sulfite envelhecido */
+    .paper-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .paper-card {
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0,
+          transparent 21px,
+          var(--paper-rule) 22px
+        ),
+        var(--paper-bg);
+      color: var(--paper-ink);
+      border-radius: 3px;
+      padding: 9px 10px;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.38);
+      border-left: 3px solid #a68c59;
+      font-family: ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .paper-card.is-file {
+      background: #e4ddcb;
+      border-left-color: #6b7280;
+    }
+
+    .paper-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .paper-card-head strong {
+      font-size: 11px;
+      letter-spacing: 0.4px;
+      color: #201c15;
+    }
+
+    .paper-card-meta {
+      font-size: 9px;
+      color: #665c49;
+    }
+
+    .paper-card-body {
+      margin: 0;
+      font-size: 11px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #2c271d;
+    }
+
+    .paper-del {
+      appearance: none;
+      background: transparent;
+      border: 0;
+      color: #7c6f58;
+      font-size: 12px;
+      line-height: 1;
+      padding: 2px 4px;
+      cursor: pointer;
+      border-radius: 3px;
+    }
+
+    .paper-del:hover {
+      background: rgba(0, 0, 0, 0.08);
+      color: #7f1d1d;
+    }
+
+    .evidence-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .evidence-chip {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 3px;
+      background: #2f2c25;
+      border: 1px solid #4c4638;
+      color: #dfd4ba;
+    }
+
+    .drawer-empty {
+      font-family: ui-monospace, monospace;
+      font-size: 11px;
+      color: #7d7462;
+      padding: 6px 2px;
+    }
+
+    details.paper-card > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #201c15;
+    }
+
+    details.paper-card > summary::-webkit-details-marker { display: none; }
+
+    details.paper-card[open] > summary {
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed rgba(44, 39, 29, 0.25);
+    }
+
+    @media (max-width: 780px) {
+      .workbench-stage {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+      }
+      .workbench-stage.mode-focus {
+        grid-template-rows: minmax(0, 1fr);
+      }
+      .bus-readout {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- ÁREA PRINCIPAL (2 SLOTS SPLIT OU 1 SLOT EM FOCO) -->
+  <main class="workbench-stage" id="workbench-stage">
+    <section class="slot" id="slot-left" data-slot="left">
+      <header class="slot-head">
+        <div class="slot-title-wrap">
+          <span class="slot-led"></span>
+          <span class="slot-name" id="name-left">TERMON-84</span>
+          <span class="slot-onair" id="onair-left"><i></i>ON AIR</span>
+        </div>
+        <div class="slot-actions">
+          <button class="slot-btn" type="button" data-action="swap" data-slot="left" title="Trocar aparelho neste slot">Trocar ▾</button>
+          <button class="slot-btn" type="button" data-action="focus" data-slot="left" title="Maximizar / Restaurar (Alt+1)">⤢</button>
+          <a class="slot-btn" id="open-left" href="./termon-84/index.html" target="_blank" rel="noopener" title="Abrir em nova aba">↗</a>
+          <div class="swap-menu" id="swap-left" hidden></div>
+        </div>
+      </header>
+      <iframe id="frame-left" src="./termon-84/index.html" title="TERMON-84"></iframe>
+    </section>
+
+    <section class="slot" id="slot-right" data-slot="right">
+      <header class="slot-head">
+        <div class="slot-title-wrap">
+          <span class="slot-led"></span>
+          <span class="slot-name" id="name-right">QUASRIUM 21&quot;</span>
+          <span class="slot-onair" id="onair-right"><i></i>ON AIR</span>
+        </div>
+        <div class="slot-actions">
+          <button class="slot-btn" type="button" data-action="swap" data-slot="right" title="Trocar aparelho neste slot">Trocar ▾</button>
+          <button class="slot-btn" type="button" data-action="focus" data-slot="right" title="Maximizar / Restaurar (Alt+2)">⤢</button>
+          <a class="slot-btn" id="open-right" href="./tv-sim/index.html" target="_blank" rel="noopener" title="Abrir em nova aba">↗</a>
+          <div class="swap-menu" id="swap-right" hidden></div>
+        </div>
+      </header>
+      <iframe id="frame-right" src="./tv-sim/index.html" title="QUASRIUM 21&quot;"></iframe>
+    </section>
+  </main>
+
+  <!-- DOCA DE EQUIPAMENTOS INFERIOR E RECOLHÍVEL -->
+  <footer class="workbench-dock" id="workbench-dock">
+    <button class="dock-collapse-handle" id="btn-dock-expand" type="button" title="Mostrar doca de equipamentos">
+      ▴ EQUIPAMENTOS
+    </button>
+
+    <div class="dock-bar">
+      <div class="dock-left">
+        <span class="dock-brand">BANCADA-84</span>
+        <nav class="dock-devices" id="dock-devices" aria-label="Equipamentos da bancada"></nav>
+      </div>
+
+      <div class="dock-right">
+        <span class="bus-readout" id="bus-readout">BUS: pronto</span>
+        <button class="dock-toggle-btn" id="btn-dock-collapse" type="button" title="Recolher doca">▾</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- GAVETA DE PAPÉIS / EVIDÊNCIAS (FECHADA POR PADRÃO) -->
+  <div class="drawer-backdrop" id="drawer-backdrop"></div>
+  <aside class="desk-drawer" id="desk-drawer" aria-label="Mesa e Papéis" aria-hidden="true">
+    <header class="drawer-head">
+      <div class="drawer-title">
+        <strong>MESA / PAPÉIS</strong>
+        <span id="drawer-case-status">ARQUIVO LOCAL</span>
+      </div>
+      <button class="slot-btn" id="btn-drawer-close" type="button" title="Fechar (Alt+M)">✕</button>
+    </header>
+
+    <div class="drawer-body">
+      <section>
+        <div class="drawer-section-head">
+          <span>Anotação rápida</span>
+        </div>
+        <form class="note-composer" id="note-form">
+          <input id="note-title" type="text" maxlength="48" placeholder="Título (opcional)" autocomplete="off" />
+          <textarea id="note-body" rows="3" maxlength="800" placeholder="Escreva uma nota, frequência, ramal..."></textarea>
+          <div class="note-composer-actions">
+            <button class="btn-paper-add" type="submit">Fixar ficha</button>
+          </div>
+        </form>
+      </section>
+
+      <section>
+        <div class="drawer-section-head">
+          <span>Fichas salvas</span>
+          <span id="notes-count">0</span>
+        </div>
+        <div class="paper-list" id="notes-list"></div>
+      </section>
+
+      <section>
+        <div class="drawer-section-head">
+          <span>Ramais registrados</span>
+        </div>
+        <div class="evidence-chips" id="evidence-nodes"></div>
+      </section>
+
+      <section>
+        <div class="drawer-section-head">
+          <span>Arquivos salvos (A: / B:)</span>
+        </div>
+        <div class="paper-list" id="evidence-files"></div>
+      </section>
+    </div>
+  </aside>
+
+  <script type="module">
+    import { onSignal } from './shared/bus.js';
+
+    const LAYOUT_KEY = 'bancada84_workbench_layout_v1';
+
+    // Registro expansível de aparelhos (futuros módulos entram apenas preenchendo src + enabled: true)
+    const DEVICES = [
+      { id: 'pc',    short: 'PC',    label: 'TERMON-84',       src: './termon-84/index.html', enabled: true },
+      { id: 'tv',    short: 'TV',    label: 'QUASRIUM 21"',    src: './tv-sim/index.html',    enabled: true },
+      { id: 'k7',    short: 'K7',    label: 'K7-DECK 84',      src: './tape-deck/index.html', enabled: true },
+      { id: 'osc',   short: 'OSC',   label: 'OSCILOSCÓPIO',    src: './scope/index.html',     enabled: true },
+      { id: 'rf',    short: 'RF',    label: 'RÁDIO MW/SW',     src: './rf-deck/index.html',   enabled: true },
+      { id: 'tx',    short: 'TX',    label: 'TRANSMISSOR TX',  src: './tx-deck/index.html',   enabled: true },
+      { id: 'patch', short: 'PATCH', label: 'PATCHBAY',        src: './patchbay/index.html',  enabled: true }
+    ];
+
+    const DEVICE_MAP = Object.fromEntries(DEVICES.map((d) => [d.id, d]));
+
+    const DEFAULT_LAYOUT = {
+      left: 'pc',
+      right: 'tv',
+      focusedSlot: null, // null (split) | 'left' | 'right'
+      dockCollapsed: false,
+      notes: []
+    };
+
+    function loadLayout() {
+      try {
+        const raw = localStorage.getItem(LAYOUT_KEY);
+        if (!raw) return { ...DEFAULT_LAYOUT, notes: [] };
+        const parsed = JSON.parse(raw);
+        const left = DEVICE_MAP[parsed.left]?.enabled ? parsed.left : 'pc';
+        const right = DEVICE_MAP[parsed.right]?.enabled ? parsed.right : 'tv';
+        const focusedSlot = parsed.focusedSlot === 'left' || parsed.focusedSlot === 'right'
+          ? parsed.focusedSlot
+          : null;
+        return {
+          left,
+          right,
+          focusedSlot,
+          dockCollapsed: Boolean(parsed.dockCollapsed),
+          notes: Array.isArray(parsed.notes) ? parsed.notes : []
+        };
+      } catch {
+        return { ...DEFAULT_LAYOUT, notes: [] };
+      }
+    }
+
+    const layout = loadLayout();
+    let drawerOpen = false;
+    let openSwapSlot = null;
+
+    function saveLayout() {
+      try {
+        localStorage.setItem(LAYOUT_KEY, JSON.stringify(layout));
+      } catch {}
+    }
+
+    // Referências DOM
+    const stage = document.getElementById('workbench-stage');
+    const slotEls = {
+      left: document.getElementById('slot-left'),
+      right: document.getElementById('slot-right')
+    };
+    const nameEls = {
+      left: document.getElementById('name-left'),
+      right: document.getElementById('name-right')
+    };
+    const openLinks = {
+      left: document.getElementById('open-left'),
+      right: document.getElementById('open-right')
+    };
+    const onAirEls = {
+      left: document.getElementById('onair-left'),
+      right: document.getElementById('onair-right')
+    };
+    let txIsOnAir = false;
+    const frames = {
+      left: document.getElementById('frame-left'),
+      right: document.getElementById('frame-right')
+    };
+    const swapMenus = {
+      left: document.getElementById('swap-left'),
+      right: document.getElementById('swap-right')
+    };
+    const dock = document.getElementById('workbench-dock');
+    const dockDevices = document.getElementById('dock-devices');
+    const busReadout = document.getElementById('bus-readout');
+    const drawer = document.getElementById('desk-drawer');
+    const drawerBackdrop = document.getElementById('drawer-backdrop');
+    const drawerCaseStatus = document.getElementById('drawer-case-status');
+    const noteForm = document.getElementById('note-form');
+    const noteTitle = document.getElementById('note-title');
+    const noteBody = document.getElementById('note-body');
+    const notesList = document.getElementById('notes-list');
+    const notesCount = document.getElementById('notes-count');
+    const evidenceNodes = document.getElementById('evidence-nodes');
+    const evidenceFiles = document.getElementById('evidence-files');
+
+    function setIframeSrcIfNeeded(slot, dev) {
+      const iframe = frames[slot];
+      if (!iframe || !dev?.src) return;
+      if (iframe.getAttribute('src') !== dev.src) {
+        iframe.setAttribute('src', dev.src);
+      }
+      iframe.setAttribute('title', dev.label);
+    }
+
+    function renderStage() {
+      const isFocus = layout.focusedSlot === 'left' || layout.focusedSlot === 'right';
+      stage.classList.toggle('mode-focus', isFocus);
+
+      ['left', 'right'].forEach((slot) => {
+        const dev = DEVICE_MAP[layout[slot]] || DEVICE_MAP.pc;
+        nameEls[slot].textContent = dev.label;
+        openLinks[slot].setAttribute('href', dev.src || '#');
+        onAirEls[slot].classList.toggle('is-live', txIsOnAir && layout[slot] === 'tx');
+        setIframeSrcIfNeeded(slot, dev);
+
+        const isHidden = isFocus && layout.focusedSlot !== slot;
+        slotEls[slot].classList.toggle('is-hidden', isHidden);
+
+        const focusBtn = slotEls[slot].querySelector('[data-action="focus"]');
+        if (focusBtn) {
+          const isThisFocused = layout.focusedSlot === slot;
+          focusBtn.textContent = isThisFocused ? '⤡' : '⤢';
+          focusBtn.title = isThisFocused
+            ? 'Voltar para Split'
+            : `Maximizar (${slot === 'left' ? 'Alt+1' : 'Alt+2'})`;
+        }
+      });
+
+      renderSwapMenus();
+      renderDock();
+    }
+
+    function renderSwapMenus() {
+      ['left', 'right'].forEach((slot) => {
+        const menu = swapMenus[slot];
+        menu.hidden = openSwapSlot !== slot;
+        menu.innerHTML = '';
+        DEVICES.forEach((dev) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `swap-item${layout[slot] === dev.id ? ' is-current' : ''}`;
+          btn.disabled = !dev.enabled;
+          btn.innerHTML = `<span>${dev.label}</span><span class="swap-tag">${dev.enabled ? dev.short : 'Em breve'}</span>`;
+          if (dev.enabled) {
+            btn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              assignDeviceToSlot(slot, dev.id);
+              openSwapSlot = null;
+              renderSwapMenus();
+            });
+          }
+          menu.appendChild(btn);
+        });
+      });
+    }
+
+    function assignDeviceToSlot(slot, deviceId) {
+      if (!DEVICE_MAP[deviceId]?.enabled) return;
+      const other = slot === 'left' ? 'right' : 'left';
+      // Evita duplicar o mesmo aparelho nos dois slots trocando as posições
+      if (layout[other] === deviceId && layout[slot] !== deviceId) {
+        layout[other] = layout[slot];
+      }
+      layout[slot] = deviceId;
+      saveLayout();
+      renderStage();
+    }
+
+    function handleDockDeviceClick(deviceId) {
+      if (!DEVICE_MAP[deviceId]?.enabled) return;
+      openSwapSlot = null;
+
+      if (layout.left === deviceId) {
+        layout.focusedSlot = layout.focusedSlot === 'left' ? null : (layout.focusedSlot ? 'left' : null);
+        saveLayout();
+        renderStage();
+        return;
+      }
+      if (layout.right === deviceId) {
+        layout.focusedSlot = layout.focusedSlot === 'right' ? null : (layout.focusedSlot ? 'right' : null);
+        saveLayout();
+        renderStage();
+        return;
+      }
+
+      // Se não está visível, abre no slot secundário (ou no slot focado em modo Foco)
+      const targetSlot = layout.focusedSlot || 'right';
+      assignDeviceToSlot(targetSlot, deviceId);
+    }
+
+    function renderDock() {
+      dock.classList.toggle('is-collapsed', layout.dockCollapsed);
+      dockDevices.innerHTML = '';
+
+      DEVICES.forEach((dev) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (!dev.enabled) {
+          btn.className = 'dock-btn is-disabled';
+          btn.disabled = true;
+          btn.title = `${dev.label} — Em breve`;
+          btn.innerHTML = `<span class="dot"></span><span>${dev.short}</span>`;
+        } else {
+          const isVisible = layout.focusedSlot
+            ? layout[layout.focusedSlot] === dev.id
+            : (layout.left === dev.id || layout.right === dev.id);
+          btn.className = `dock-btn${isVisible ? ' is-active' : ''}`;
+          btn.title = dev.label;
+          btn.innerHTML = `<span class="dot"></span><span>${dev.short}</span>`;
+          btn.addEventListener('click', () => handleDockDeviceClick(dev.id));
+        }
+        dockDevices.appendChild(btn);
+      });
+
+      const paperBtn = document.createElement('button');
+      paperBtn.type = 'button';
+      paperBtn.className = `dock-btn is-paper${drawerOpen ? ' is-open' : ''}`;
+      paperBtn.title = 'Abrir/fechar gaveta de papéis (Alt+M)';
+      paperBtn.textContent = 'MESA / PAPÉIS';
+      paperBtn.addEventListener('click', () => toggleDrawer());
+      dockDevices.appendChild(paperBtn);
+    }
+
+    function toggleFocus(slot) {
+      layout.focusedSlot = layout.focusedSlot === slot ? null : slot;
+      openSwapSlot = null;
+      saveLayout();
+      renderStage();
+    }
+
+    function toggleDrawer(force) {
+      drawerOpen = typeof force === 'boolean' ? force : !drawerOpen;
+      drawer.classList.toggle('is-open', drawerOpen);
+      drawerBackdrop.classList.toggle('is-open', drawerOpen);
+      drawer.setAttribute('aria-hidden', String(!drawerOpen));
+      if (drawerOpen) renderDrawer();
+      renderDock();
+    }
+
+    function readJsonKey(key) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    function getClockLabel() {
+      const c = readJsonKey('bancada84_clock_v1');
+      if (typeof c?.simMs === 'number') {
+        const d = new Date(c.simMs);
+        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+      return '14/10/1984';
+    }
+
+    function collectSavedFiles(driveKey, driveLabel) {
+      const root = readJsonKey(driveKey);
+      const out = [];
+      function walk(node, path) {
+        if (!node?.children || typeof node.children !== 'object') return;
+        for (const [name, item] of Object.entries(node.children)) {
+          const full = path ? `${path}\\${name}` : name;
+          if (item?.type === 'dir') {
+            walk(item, full);
+          } else if (item?.type === 'file' && !item.hidden) {
+            out.push({
+              path: `${driveLabel}:\\${full}`,
+              name,
+              date: item.date || '14/10/84',
+              content: String(item.content || '')
+            });
+          }
+        }
+      }
+      walk(root, '');
+      return out;
+    }
+
+    function renderNotes() {
+      notesCount.textContent = String(layout.notes.length);
+      notesList.innerHTML = '';
+      if (!layout.notes.length) {
+        notesList.innerHTML = '<div class="drawer-empty">Nenhuma anotação fixada.</div>';
+        return;
+      }
+      layout.notes.forEach((n) => {
+        const card = document.createElement('article');
+        card.className = 'paper-card';
+        const head = document.createElement('div');
+        head.className = 'paper-card-head';
+
+        const left = document.createElement('div');
+        const strong = document.createElement('strong');
+        strong.textContent = n.title || 'NOTA';
+        const meta = document.createElement('div');
+        meta.className = 'paper-card-meta';
+        meta.textContent = n.ts || '';
+        left.append(strong, meta);
+
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'paper-del';
+        del.title = 'Descartar ficha';
+        del.textContent = '×';
+        del.addEventListener('click', () => {
+          layout.notes = layout.notes.filter((x) => x.id !== n.id);
+          saveLayout();
+          renderNotes();
+        });
+
+        head.append(left, del);
+        const body = document.createElement('p');
+        body.className = 'paper-card-body';
+        body.textContent = n.body || '';
+        card.append(head, body);
+        notesList.appendChild(card);
+      });
+    }
+
+    function renderEvidence() {
+      const caseState = readJsonKey('bancada84_case01_state_v1');
+      if (caseState?.completed) drawerCaseStatus.textContent = 'REGISTRO: ENCERRADO';
+      else if (caseState?.faxReceived) drawerCaseStatus.textContent = 'REGISTRO: EM ABERTO';
+      else drawerCaseStatus.textContent = 'ARQUIVO LOCAL';
+
+      // Ramais descobertos
+      const nodes = readJsonKey('bancada84_discovered_nodes_v1');
+      evidenceNodes.innerHTML = '';
+      if (Array.isArray(nodes) && nodes.length) {
+        nodes.forEach((num) => {
+          const clean = String(num).replace(/\D/g, '');
+          const chip = document.createElement('span');
+          chip.className = 'evidence-chip';
+          chip.textContent = clean.length === 7 ? `${clean.slice(0, 3)}-${clean.slice(3)}` : clean;
+          evidenceNodes.appendChild(chip);
+        });
+      } else {
+        evidenceNodes.innerHTML = '<div class="drawer-empty">Nenhum ramal registrado.</div>';
+      }
+
+      // Arquivos salvos relevantes (prioriza RELATORIO.TXT, .LOG, .HEX, .DAT, .TXT)
+      const allFiles = [
+        ...collectSavedFiles('termon84_driveA_v3', 'A'),
+        ...collectSavedFiles('termon84_driveB_v3', 'B')
+      ].sort((a, b) => {
+        const aTop = a.name === 'RELATORIO.TXT' ? 0 : 1;
+        const bTop = b.name === 'RELATORIO.TXT' ? 0 : 1;
+        return aTop - bTop || a.path.localeCompare(b.path);
+      });
+
+      evidenceFiles.innerHTML = '';
+      if (!allFiles.length) {
+        evidenceFiles.innerHTML = '<div class="drawer-empty">Nenhum arquivo salvo nos disquetes.</div>';
+        return;
+      }
+
+      allFiles.slice(0, 12).forEach((f) => {
+        const details = document.createElement('details');
+        details.className = 'paper-card is-file';
+        if (f.name === 'RELATORIO.TXT') details.open = true;
+
+        const summary = document.createElement('summary');
+        const label = document.createElement('span');
+        label.textContent = f.path;
+        const meta = document.createElement('span');
+        meta.className = 'paper-card-meta';
+        meta.textContent = f.date;
+        summary.append(label, meta);
+
+        const body = document.createElement('p');
+        body.className = 'paper-card-body';
+        body.textContent = f.content;
+
+        details.append(summary, body);
+        evidenceFiles.appendChild(details);
+      });
+    }
+
+    function renderDrawer() {
+      renderNotes();
+      renderEvidence();
+    }
+
+    // Eventos de cabeçalho dos slots
+    stage.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const slot = btn.dataset.slot;
+      if (action === 'focus') {
+        toggleFocus(slot);
+      } else if (action === 'swap') {
+        e.stopPropagation();
+        openSwapSlot = openSwapSlot === slot ? null : slot;
+        renderSwapMenus();
+      }
+    });
+
+    document.addEventListener('click', () => {
+      if (openSwapSlot) {
+        openSwapSlot = null;
+        renderSwapMenus();
+      }
+    });
+
+    // Doca recolhível
+    document.getElementById('btn-dock-collapse').addEventListener('click', () => {
+      layout.dockCollapsed = true;
+      saveLayout();
+      renderDock();
+    });
+    document.getElementById('btn-dock-expand').addEventListener('click', () => {
+      layout.dockCollapsed = false;
+      saveLayout();
+      renderDock();
+    });
+
+    // Gaveta de papéis
+    document.getElementById('btn-drawer-close').addEventListener('click', () => toggleDrawer(false));
+    drawerBackdrop.addEventListener('click', () => toggleDrawer(false));
+
+    noteForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const body = noteBody.value.trim();
+      const title = noteTitle.value.trim();
+      if (!body && !title) return;
+      layout.notes.unshift({
+        id: `n_${Date.now()}`,
+        title: title || 'ANOTAÇÃO',
+        body,
+        ts: getClockLabel()
+      });
+      noteTitle.value = '';
+      noteBody.value = '';
+      saveLayout();
+      renderNotes();
+    });
+
+    // Atalhos rápidos (Alt+1, Alt+2, Alt+M, Esc)
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (openSwapSlot) { openSwapSlot = null; renderSwapMenus(); }
+        else if (drawerOpen) { toggleDrawer(false); }
+        return;
+      }
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === '1') {
+        e.preventDefault();
+        toggleFocus('left');
+      } else if (e.key === '2') {
+        e.preventDefault();
+        toggleFocus('right');
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        toggleDrawer();
+      }
+    });
+
+    // Barramento discreto + atualização da gaveta se estiver aberta
+    onSignal((msg) => {
+      if (!msg?.type) return;
+      if (msg.type === 'tx_carrier_snapshot') {
+        txIsOnAir = Boolean(msg.payload?.onAir);
+        ['left', 'right'].forEach((slot) => {
+          onAirEls[slot].classList.toggle('is-live', txIsOnAir && layout[slot] === 'tx');
+        });
+      }
+      if (!['tv_audio_snapshot', 'tape_play_frame', 'tape_rec_frame', 'rf_audio_snapshot', 'scope_probe_frame', 'tx_carrier_snapshot'].includes(msg.type)) {
+        const freq = msg.payload?.freq ? ` @ ${msg.payload.freq}MHz` : '';
+        busReadout.textContent = `BUS [${msg.source || 'BUS'}] ${msg.type}${freq}`;
+      }
+      if (drawerOpen && String(msg.type).startsWith('case01_')) {
+        renderEvidence();
+      }
+    });
+
+    window.addEventListener('storage', (ev) => {
+      if (drawerOpen && ['termon84_driveA_v3', 'termon84_driveB_v3', 'bancada84_discovered_nodes_v1', 'bancada84_case01_state_v1'].includes(ev.key)) {
+        renderEvidence();
+      }
+    });
+
+    // Ponte por URL (?focus=<deviceId>) vinda do room3d.js sem alterar o layout salvo
+    const FOCUS_PARAM_MAP = {
+      terminal: 'pc',
+      tv: 'tv',
+      'rf-deck': 'rf',
+      'tx-deck': 'tx',
+      scope: 'osc',
+      'k7-deck': 'k7',
+      radio: 'rf',
+      modem: 'pc',
+      pc: 'pc',
+      k7: 'k7',
+      osc: 'osc',
+      rf: 'rf',
+      tx: 'tx',
+      patch: 'patch'
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const focusParam = params.get('focus');
+    const tapeParam = params.get('tape');
+    const focusedDeviceId = focusParam ? FOCUS_PARAM_MAP[focusParam.toLowerCase()] : null;
+    if (focusedDeviceId && DEVICE_MAP[focusedDeviceId]?.enabled) {
+      if (focusedDeviceId === 'k7' && tapeParam !== null) {
+        DEVICE_MAP.k7.src = `./tape-deck/index.html?tape=${encodeURIComponent(tapeParam)}`;
+      }
+      if (layout.right === focusedDeviceId) {
+        layout.right = layout.left;
+      }
+      layout.left = focusedDeviceId;
+      layout.focusedSlot = 'left';
+    }
+
+    // Repassa comandos de seleção de fita e espacialização vindos do room3d.js para o iframe da K7
+    window.addEventListener('message', (event) => {
+      const data = event.data;
+      if (!data) return;
+      if (data.type === 'k7-select' || data.type === 'select-tape') {
+        ['left', 'right'].forEach((slot) => {
+          if (layout[slot] === 'k7' && frames[slot]?.contentWindow) {
+            frames[slot].contentWindow.postMessage({ type: 'k7-select', tapeIndex: data.tapeIndex }, '*');
+          }
+        });
+      } else if (data.type === 'k7-spatial') {
+        ['left', 'right'].forEach((slot) => {
+          if (layout[slot] === 'k7' && frames[slot]?.contentWindow) {
+            frames[slot].contentWindow.postMessage(data, '*');
+          }
+        });
+      }
+    });
+
+    renderStage();
+    document.documentElement.classList.remove('has-focus-param');
+
+    if (focusParam && window.parent && window.parent !== window) {
+      requestAnimationFrame(() => {
+        window.parent.postMessage({ type: 'focus-ready', device: focusedDeviceId || focusParam }, '*');
+      });
+    }
+  </script>
+</body>
+</html>
