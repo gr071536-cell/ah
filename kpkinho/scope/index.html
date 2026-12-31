@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSC-84 // Osciloscópio Analógico Dual-Trace</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <main class="scope-shell" id="scope-shell">
+    <header class="scope-head">
+      <div class="scope-brand">
+        <span id="power-led" class="led on"></span>
+        <div>
+          <h1>OSC-84</h1>
+          <span class="sub">DUAL-TRACE ANALOG OSCILLOSCOPE // 20 MHz</span>
+        </div>
+      </div>
+
+      <div class="scope-head-right">
+        <span id="trig-badge" class="badge lock">TRIG: LOCK</span>
+        <span id="mode-badge" class="badge">YT</span>
+        <button id="btn-phosphor" type="button" class="mini-btn">P31 VERDE</button>
+        <button id="btn-power" type="button" class="mini-btn active">PWR</button>
+      </div>
+    </header>
+
+    <section class="scope-main">
+      <!-- Tela CRT fosforescente -->
+      <div class="crt-bezel">
+        <div class="crt-wrap">
+          <canvas id="scope-canvas" width="520" height="340"></canvas>
+          <div class="crt-glare"></div>
+        </div>
+        <div class="crt-foot">
+          <span id="ch1-readout" class="ch1">CH1: TV (1.0V/div)</span>
+          <span id="time-readout">TIME: 2.0ms/div</span>
+          <span id="ch2-readout" class="ch2">CH2: RF (1.0V/div)</span>
+        </div>
+      </div>
+
+      <!-- Painel lateral de controles -->
+      <aside class="scope-panel">
+        <!-- CH1 -->
+        <div class="ctrl-group ch1">
+          <div class="group-head">
+            <span class="lbl">CH1 (X)</span>
+            <select id="ch1-source">
+              <option value="OFF">OFF</option>
+              <option value="TV">TV</option>
+              <option value="RF">RF</option>
+              <option value="TAPE">TAPE</option>
+              <option value="MODEM">MODEM</option>
+            </select>
+          </div>
+          <label class="knob-row">
+            <span>V/DIV</span>
+            <select id="ch1-vdiv">
+              <option value="0.2">0.2 V</option>
+              <option value="0.5">0.5 V</option>
+              <option value="1" selected>1.0 V</option>
+              <option value="2">2.0 V</option>
+              <option value="5">5.0 V</option>
+            </select>
+          </label>
+          <label class="knob-row">
+            <span>Y-POS</span>
+            <input id="ch1-ypos" type="range" min="-160" max="160" step="2" value="40" />
+          </label>
+        </div>
+
+        <!-- CH2 -->
+        <div class="ctrl-group ch2">
+          <div class="group-head">
+            <span class="lbl">CH2 (Y)</span>
+            <select id="ch2-source">
+              <option value="OFF">OFF</option>
+              <option value="TV">TV</option>
+              <option value="RF">RF</option>
+              <option value="TAPE">TAPE</option>
+              <option value="MODEM">MODEM</option>
+            </select>
+          </div>
+          <label class="knob-row">
+            <span>V/DIV</span>
+            <select id="ch2-vdiv">
+              <option value="0.2">0.2 V</option>
+              <option value="0.5">0.5 V</option>
+              <option value="1" selected>1.0 V</option>
+              <option value="2">2.0 V</option>
+              <option value="5">5.0 V</option>
+            </select>
+          </label>
+          <label class="knob-row">
+            <span>Y-POS</span>
+            <input id="ch2-ypos" type="range" min="-160" max="160" step="2" value="-40" />
+          </label>
+        </div>
+
+        <!-- HORIZONTAL / MODO -->
+        <div class="ctrl-group">
+          <div class="group-head">
+            <span class="lbl">HORIZONTAL</span>
+            <div class="mini-row">
+              <button id="btn-mode-yt" type="button" class="mini-btn active">YT</button>
+              <button id="btn-mode-xy" type="button" class="mini-btn">XY</button>
+            </div>
+          </div>
+          <label class="knob-row">
+            <span>T/DIV</span>
+            <select id="time-div">
+              <option value="0.5">0.5 ms</option>
+              <option value="1">1.0 ms</option>
+              <option value="2" selected>2.0 ms</option>
+              <option value="5">5.0 ms</option>
+              <option value="10">10 ms</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- TRIGGER -->
+        <div class="ctrl-group">
+          <div class="group-head">
+            <span class="lbl">TRIGGER</span>
+            <select id="trig-source">
+              <option value="CH1">CH1</option>
+              <option value="CH2">CH2</option>
+            </select>
+          </div>
+          <label class="knob-row">
+            <span>LEVEL</span>
+            <input id="trig-level" type="range" min="-2.5" max="2.5" step="0.05" value="0.2" />
+          </label>
+          <div class="btn-foot">
+            <button id="btn-beam-find" type="button" class="beam-btn" title="Centralizar o feixe na tela">BEAM FIND</button>
+          </div>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script type="module" src="./js/scope.js"></script>
+</body>
+</html>

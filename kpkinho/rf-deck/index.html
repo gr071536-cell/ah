@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RF-DECK 84 // Receptor MW / SW / SSB</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <main class="rf-shell">
+    <header class="rf-head">
+      <div class="rf-brand">
+        <span id="power-led" class="led on"></span>
+        <div>
+          <h1>RF-DECK 84</h1>
+          <span class="sub">COMMUNICATIONS RECEIVER // MW • SW • SSB • CW</span>
+        </div>
+      </div>
+
+      <div class="rf-head-right">
+        <span id="prop-badge" class="badge">PROP: DIURNA</span>
+        <span id="clock-badge" class="badge muted">--:-- UTC</span>
+        <button id="btn-power" type="button" class="mini-btn active">PWR</button>
+      </div>
+    </header>
+
+    <!-- Visor analógico: S-Meter + Frequência + LED Lock -->
+    <section class="rf-face">
+      <div class="smeter-box">
+        <div class="smeter-scale">
+          <div class="smeter-arc"></div>
+          <div id="smeter-needle" class="smeter-needle"></div>
+          <span class="sm-lbl l1">S1</span>
+          <span class="sm-lbl l2">S5</span>
+          <span class="sm-lbl l3">S9</span>
+          <span class="sm-lbl l4">+20</span>
+        </div>
+        <div class="smeter-foot">
+          <span>S-METER</span>
+          <strong id="snr-readout">SNR -- dB</strong>
+        </div>
+      </div>
+
+      <div class="freq-box">
+        <div class="freq-top">
+          <span id="band-readout" class="tag">SW</span>
+          <span id="mode-readout" class="tag mode">AM</span>
+          <span class="lock-wrap"><i id="lock-led" class="lock-led"></i><span id="lock-text">NO LOCK</span></span>
+          <span id="carrier-badge" class="tag carrier">SEM PORTADORA</span>
+        </div>
+        <div class="freq-digits">
+          <strong id="freq-display">7.040</strong>
+          <span id="freq-unit">MHz</span>
+        </div>
+        <div class="freq-sub">
+          <span>BFO: <strong id="bfo-readout">+0.00 kHz</strong></span>
+          <span id="fade-readout">QSB: 100%</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Dial analógico + Vernier -->
+    <section class="dial-box">
+      <div class="dial-window" id="dial-window" title="Clique ou arraste para sintonizar">
+        <div class="dial-ticks" id="dial-ticks"></div>
+        <div class="dial-needle" id="dial-needle"></div>
+      </div>
+      <input id="slider-tune" class="rf-slider" type="range" min="3000" max="18000" step="1" value="7040" />
+      <div class="vernier-row">
+        <span class="lbl">VERNIER (±10 kHz)</span>
+        <input id="slider-vernier" class="rf-slider amber" type="range" min="-10" max="10" step="0.1" value="0" />
+        <strong id="vernier-readout">+0.0 kHz</strong>
+      </div>
+      <div class="dial-foot">
+        <span id="dial-min">3.0 MHz</span>
+        <div class="fine-steps">
+          <button type="button" class="mini-btn" data-step="-50">-50</button>
+          <button type="button" class="mini-btn" data-step="-5">-5</button>
+          <button type="button" class="mini-btn" data-step="-1">-1</button>
+          <button type="button" class="mini-btn" data-step="1">+1</button>
+          <button type="button" class="mini-btn" data-step="5">+5</button>
+          <button type="button" class="mini-btn" data-step="50">+50</button>
+        </div>
+        <span id="dial-max">18.0 MHz</span>
+      </div>
+    </section>
+
+    <!-- Controles: Banda, Modo, BFO, RF/AF GAIN & NB/ANL -->
+    <section class="ctrl-grid">
+      <div class="ctrl-card">
+        <span class="lbl">BANDA</span>
+        <div class="btn-row">
+          <button id="btn-band-mw" type="button" class="key-btn">MW</button>
+          <button id="btn-band-sw" type="button" class="key-btn active">SW</button>
+        </div>
+        <button id="btn-nb" type="button" class="mini-btn">NB/ANL: OFF</button>
+      </div>
+
+      <div class="ctrl-card">
+        <span class="lbl">MODO / DEMOD</span>
+        <div class="btn-row">
+          <button type="button" class="key-btn active" data-mode="AM">AM</button>
+          <button type="button" class="key-btn" data-mode="FM">FM</button>
+          <button type="button" class="key-btn" data-mode="USB">USB</button>
+          <button type="button" class="key-btn" data-mode="LSB">LSB</button>
+          <button type="button" class="key-btn" data-mode="CW">CW</button>
+        </div>
+      </div>
+
+      <div class="ctrl-card">
+        <div class="row-between">
+          <span class="lbl">BFO / CLARIFIER</span>
+          <button id="btn-bfo-zero" type="button" class="mini-btn">0.0</button>
+        </div>
+        <input id="slider-bfo" class="rf-slider amber" type="range" min="-2.5" max="2.5" step="0.05" value="0" />
+        <div class="row-between">
+          <span class="lbl">RF GAIN</span>
+          <span id="rfgain-readout" class="hint">85%</span>
+        </div>
+        <input id="slider-rfgain" class="rf-slider" type="range" min="10" max="100" step="1" value="85" />
+      </div>
+
+      <div class="ctrl-card">
+        <div class="row-between">
+          <span class="lbl">AF GAIN (ÁUDIO)</span>
+          <button id="btn-mute" type="button" class="mini-btn">SOM: ON</button>
+        </div>
+        <input id="slider-vol" class="rf-slider" type="range" min="0" max="100" step="1" value="55" />
+        <span class="hint" id="vol-readout">AF: 55%</span>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./js/rf.js"></script>
+</body>
+</html>

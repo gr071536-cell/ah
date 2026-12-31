@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sala 1984</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000;
+      font-family: "Courier New", Courier, monospace;
+      color: #e8dcc8;
+      user-select: none;
+    }
+
+    #scene {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      cursor: crosshair;
+    }
+
+    #crosshair {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      width: 6px;
+      height: 6px;
+      margin: -3px 0 0 -3px;
+      border-radius: 50%;
+      background: rgba(255, 240, 210, 0.55);
+      border: 1px solid rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      transition: transform 0.1s ease, background-color 0.1s ease;
+    }
+
+    #crosshair.active {
+      background: #ffcf70;
+      transform: scale(1.45);
+      border-color: rgba(0, 0, 0, 0.7);
+    }
+
+    #target-label {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      color: #ffe3a8;
+      background: rgba(15, 12, 9, 0.78);
+      border: 1px solid rgba(255, 207, 112, 0.4);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      white-space: nowrap;
+    }
+
+    #target-label.visible {
+      opacity: 1;
+    }
+
+    #crosshair.hidden {
+      opacity: 0;
+    }
+
+    #focus-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      padding: 18px 22px 22px;
+      background: rgba(8, 6, 4, 0.78);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.24s ease;
+    }
+
+    #focus-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #focus-modal {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      background: #0c0a08;
+      border: 2px solid #6b5a42;
+      box-shadow: 0 0 0 1px rgba(255, 207, 112, 0.18), 0 18px 48px rgba(0, 0, 0, 0.75);
+      overflow: hidden;
+    }
+
+    #focus-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 10px;
+      background: #17120d;
+      border-bottom: 1px solid #4a3d2c;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      color: #d8c6a8;
+    }
+
+    #focus-device-name {
+      text-transform: uppercase;
+      color: #ffcf70;
+    }
+
+    #focus-back {
+      padding: 3px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      color: #ffe8ba;
+      background: #241c14;
+      border: 1px solid rgba(255, 207, 112, 0.45);
+      cursor: pointer;
+    }
+
+    #focus-back:hover,
+    #focus-back:focus-visible {
+      background: #36291c;
+      border-color: #ffcf70;
+      outline: none;
+    }
+
+    #focus-frame {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      background: #000;
+      opacity: 0;
+      transition: opacity 0.16s ease;
+    }
+
+    #focus-frame.ready {
+      opacity: 1;
+    }
+
+    #time-fade {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: #040405;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.65s ease;
+    }
+
+    #time-fade.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #time-fade-title {
+      font-size: 16px;
+      letter-spacing: 0.22em;
+      color: #ffcf70;
+      text-transform: uppercase;
+    }
+
+    #time-fade-period {
+      font-size: 12px;
+      letter-spacing: 0.18em;
+      color: #b8a88d;
+      text-transform: uppercase;
+    }
+
+    #mute-btn {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      z-index: 25;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #e2d3b8;
+      background: rgba(15, 12, 9, 0.72);
+      border: 1px solid rgba(255, 207, 112, 0.3);
+      cursor: pointer;
+    }
+
+    #mute-btn:hover {
+      border-color: #ffcf70;
+      color: #fff2d6;
+    }
+
+    #mute-btn.muted {
+      color: #8f8474;
+      border-color: rgba(180, 165, 140, 0.25);
+    }
+
+    #audio-mixer-toggle {
+      position: fixed;
+      top: 12px;
+      right: 108px;
+      z-index: 25;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #e2d3b8;
+      background: rgba(15, 12, 9, 0.72);
+      border: 1px solid rgba(255, 207, 112, 0.3);
+      cursor: pointer;
+    }
+
+    #audio-mixer-toggle:hover,
+    #audio-mixer-toggle.open {
+      border-color: #ffcf70;
+      color: #fff2d6;
+    }
+
+    #audio-mixer-panel {
+      position: fixed;
+      top: 42px;
+      right: 12px;
+      z-index: 28;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      width: 248px;
+      padding: 10px 12px;
+      background: rgba(16, 13, 10, 0.92);
+      border: 1px solid rgba(255, 207, 112, 0.4);
+      font-size: 11px;
+      color: #e8dac0;
+    }
+
+    #audio-mixer-panel.open {
+      display: flex;
+    }
+
+    .mixer-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #ffcf70;
+      letter-spacing: 0.1em;
+      font-size: 10px;
+      text-transform: uppercase;
+      border-bottom: 1px solid rgba(255, 207, 112, 0.2);
+      padding-bottom: 4px;
+    }
+
+    .mixer-row {
+      display: grid;
+      grid-template-columns: 74px 1fr 34px;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mixer-row label {
+      font-size: 10px;
+      letter-spacing: 0.04em;
+      color: #d6c8b0;
+    }
+
+    .mixer-row input[type="range"] {
+      width: 100%;
+      accent-color: #ffba52;
+      cursor: pointer;
+    }
+
+    .mixer-mute {
+      padding: 2px 4px;
+      font-family: inherit;
+      font-size: 9px;
+      color: #ffe8ba;
+      background: #241c14;
+      border: 1px solid rgba(255, 207, 112, 0.35);
+      cursor: pointer;
+    }
+
+    .mixer-mute.muted {
+      color: #8f8474;
+      background: #171310;
+      border-color: rgba(180, 165, 140, 0.22);
+    }
+
+    #res-section {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 207, 112, 0.2);
+    }
+
+    #res-buttons {
+      display: flex;
+      gap: 4px;
+    }
+
+    #res-buttons button {
+      flex: 1;
+      padding: 3px 4px;
+      font-family: inherit;
+      font-size: 10px;
+      color: #d6c8b0;
+      background: #1e1812;
+      border: 1px solid rgba(255, 207, 112, 0.28);
+      cursor: pointer;
+    }
+
+    #res-buttons button.active {
+      color: #ffdf9a;
+      background: #3d2c19;
+      border-color: #ffba52;
+    }
+
+    #config-toggle {
+      position: fixed;
+      top: 12px;
+      right: 186px;
+      z-index: 25;
+      padding: 4px 10px;
+      font-family: inherit;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      color: #e2d3b8;
+      background: rgba(15, 12, 9, 0.72);
+      border: 1px solid rgba(255, 207, 112, 0.3);
+      cursor: pointer;
+    }
+
+    #config-toggle:hover,
+    #config-toggle.open {
+      border-color: #ffcf70;
+      color: #fff2d6;
+    }
+
+    #config-panel {
+      position: fixed;
+      top: 42px;
+      right: 12px;
+      z-index: 28;
+      display: none;
+      flex-direction: column;
+      gap: 7px;
+      width: 266px;
+      padding: 10px 12px;
+      background: rgba(16, 13, 10, 0.94);
+      border: 1px solid rgba(255, 207, 112, 0.4);
+      font-size: 11px;
+      color: #e8dac0;
+    }
+
+    #config-panel.open {
+      display: flex;
+    }
+
+    .cfg-presets {
+      display: flex;
+      gap: 4px;
+    }
+
+    .cfg-presets button,
+    #cfg-res-buttons button,
+    #cfg-open-audio {
+      flex: 1;
+      padding: 3px 5px;
+      font-family: inherit;
+      font-size: 10px;
+      color: #d6c8b0;
+      background: #1e1812;
+      border: 1px solid rgba(255, 207, 112, 0.28);
+      cursor: pointer;
+    }
+
+    .cfg-presets button:hover,
+    #cfg-res-buttons button:hover,
+    #cfg-open-audio:hover {
+      border-color: #ffcf70;
+      color: #fff2d6;
+    }
+
+    .cfg-presets button.active,
+    #cfg-res-buttons button.active {
+      color: #ffdf9a;
+      background: #3d2c19;
+      border-color: #ffba52;
+    }
+
+    #cfg-res-buttons {
+      display: flex;
+      gap: 4px;
+    }
+
+    .cfg-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 10px;
+      color: #d6c8b0;
+      cursor: pointer;
+    }
+
+    .cfg-toggle input {
+      accent-color: #ffba52;
+      cursor: pointer;
+    }
+
+    .cfg-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 5px;
+      border-top: 1px solid rgba(255, 207, 112, 0.2);
+      font-size: 10px;
+      color: #ffcf70;
+    }
+
+    #status-hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 24;
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 196px;
+      padding: 8px 11px;
+      background: rgba(14, 11, 8, 0.84);
+      border: 1px solid rgba(255, 207, 112, 0.34);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: #dfd1b8;
+      pointer-events: none;
+    }
+
+    #status-hud.visible {
+      display: flex;
+    }
+
+    .status-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .status-line strong {
+      color: #ffcf70;
+      font-weight: 600;
+    }
+
+    #radio-panel {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      z-index: 25;
+      display: none;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 220px;
+      max-width: 280px;
+      padding: 9px 11px;
+      background: rgba(16, 13, 10, 0.88);
+      border: 1px solid rgba(255, 190, 100, 0.42);
+      font-size: 11px;
+      color: #e8dac0;
+    }
+
+    #radio-panel.visible {
+      display: flex;
+    }
+
+    #radio-panel-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #ffcf70;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-size: 10px;
+    }
+
+    #radio-track {
+      color: #d4c6ad;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #radio-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    #radio-controls button {
+      padding: 3px 7px;
+      font-family: inherit;
+      font-size: 11px;
+      color: #ffe8ba;
+      background: #241c14;
+      border: 1px solid rgba(255, 207, 112, 0.35);
+      cursor: pointer;
+    }
+
+    #radio-controls button:hover {
+      background: #36291c;
+      border-color: #ffcf70;
+    }
+
+    #radio-controls button.active {
+      background: #47321c;
+      border-color: #ffba52;
+      color: #ffdf9a;
+    }
+
+    #notebook-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(6, 5, 4, 0.72);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease;
+    }
+
+    #notebook-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #notebook-card {
+      width: min(520px, 92vw);
+      height: min(440px, 80vh);
+      display: flex;
+      flex-direction: column;
+      background: #e9e0c6;
+      color: #211d16;
+      border: 2px solid #594632;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.78);
+      overflow: hidden;
+    }
+
+    #notebook-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 12px;
+      background: #36291e;
+      color: #ffdf9a;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+    }
+
+    #notebook-close {
+      padding: 3px 9px;
+      font-family: inherit;
+      font-size: 11px;
+      color: #ffe8ba;
+      background: #241b13;
+      border: 1px solid rgba(255, 207, 112, 0.45);
+      cursor: pointer;
+    }
+
+    #notebook-close:hover {
+      border-color: #ffcf70;
+      background: #3a2b1e;
+    }
+
+    #notebook-text {
+      flex: 1;
+      width: 100%;
+      padding: 14px 16px;
+      border: 0;
+      resize: none;
+      outline: none;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 14px;
+      line-height: 1.55;
+      color: #1f1b14;
+      background:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 21px,
+          rgba(120, 145, 160, 0.25) 21px,
+          rgba(120, 145, 160, 0.25) 22px
+        ),
+        #ece3c9;
+    }
+
+    #notebook-foot {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 12px;
+      background: #dcd2b4;
+      border-top: 1px solid rgba(60, 48, 32, 0.2);
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      color: #4f4230;
+    }
+
+    #phone-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 26;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(6, 5, 4, 0.68);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    #phone-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #phone-card {
+      width: 248px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px;
+      background: #231e18;
+      border: 2px solid #6b5840;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.8);
+      color: #e8dac0;
+    }
+
+    #phone-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: #ffcf70;
+    }
+
+    #phone-hangup {
+      padding: 3px 8px;
+      font-family: inherit;
+      font-size: 10px;
+      color: #ffd6cc;
+      background: #47201b;
+      border: 1px solid #a8473a;
+      cursor: pointer;
+    }
+
+    #phone-hangup:hover {
+      background: #5e2a23;
+    }
+
+    #phone-display {
+      padding: 8px 10px;
+      background: #0d140e;
+      border: 1px solid #3c5440;
+      font-size: 15px;
+      letter-spacing: 0.14em;
+      color: #7dff9e;
+      text-align: center;
+      min-height: 36px;
+    }
+
+    #phone-status {
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      color: #d4c4a6;
+      text-align: center;
+      min-height: 14px;
+    }
+
+    #phone-keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    #phone-keypad button {
+      padding: 10px 0;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: bold;
+      color: #211c16;
+      background: #dfd6c2;
+      border: 1px solid #8a7f6b;
+      cursor: pointer;
+    }
+
+    #phone-keypad button:hover {
+      background: #f0e8d4;
+    }
+
+    #phone-keypad button:active {
+      background: #c7bda6;
+    }
+
+    #touch-hud {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 22;
+      pointer-events: none;
+    }
+
+    @media (pointer: coarse), (max-width: 820px) {
+      #touch-hud {
+        display: block;
+      }
+
+      #hint-box {
+        font-size: 12px;
+        padding: 10px 14px;
+      }
+    }
+
+    #touch-dpad {
+      position: fixed;
+      left: 14px;
+      bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, 44px);
+      grid-template-rows: repeat(3, 44px);
+      gap: 4px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #touch-dpad button,
+    #touch-actions button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: bold;
+      color: #ffe6b3;
+      background: rgba(18, 14, 10, 0.72);
+      border: 1px solid rgba(255, 207, 112, 0.42);
+      border-radius: 6px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    #touch-dpad button:active,
+    #touch-actions button:active {
+      background: rgba(72, 52, 28, 0.88);
+      border-color: #ffcf70;
+    }
+
+    #touch-dpad .empty {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #touch-actions {
+      position: fixed;
+      right: 14px;
+      bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      pointer-events: auto;
+      touch-action: none;
+    }
+
+    #touch-actions .row {
+      display: flex;
+      gap: 6px;
+    }
+
+    #touch-actions button {
+      padding: 9px 12px;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+    }
+
+    #touch-use {
+      display: none;
+      background: rgba(58, 42, 18, 0.88) !important;
+      border-color: #ffcf70 !important;
+    }
+
+    #touch-use.visible {
+      display: inline-flex;
+    }
+
+    #touch-back {
+      display: none;
+      z-index: 32;
+    }
+
+    #touch-back.visible {
+      display: inline-flex;
+    }
+
+    #hint {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+    }
+
+    #hint.hidden {
+      display: none;
+    }
+
+    #hint-box {
+      padding: 14px 20px;
+      background: rgba(18, 14, 10, 0.85);
+      border: 1px solid rgba(232, 220, 200, 0.35);
+      text-align: center;
+      font-size: 13px;
+      line-height: 1.6;
+      letter-spacing: 0.05em;
+    }
+
+    #hint-box strong {
+      display: block;
+      margin-bottom: 4px;
+      color: #ffcf70;
+      font-size: 14px;
+      letter-spacing: 0.1em;
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene" width="480" height="270"></canvas>
+  <div id="crosshair" aria-hidden="true"></div>
+  <div id="target-label" aria-live="polite"></div>
+  <div id="hint">
+    <div id="hint-box">
+      <strong>CLIQUE PARA ENTRAR</strong>
+      WASD para mover · Mouse para olhar · E/Clique no aparelho · ESC para sair
+    </div>
+  </div>
+
+  <div id="focus-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div id="focus-modal">
+      <div id="focus-topbar">
+        <span id="focus-device-name">APARELHO</span>
+        <button id="focus-back" type="button">Voltar [ESC]</button>
+      </div>
+      <iframe id="focus-frame" title="Aparelho"></iframe>
+    </div>
+  </div>
+
+  <div id="time-fade" aria-hidden="true">
+    <div id="time-fade-title">PASSANDO O TEMPO...</div>
+    <div id="time-fade-period"></div>
+  </div>
+
+  <button id="config-toggle" type="button" title="Abrir gráficos e efeitos (G)">[CONFIG]</button>
+  <button id="audio-mixer-toggle" type="button" title="Abrir mixer de áudio e resolução (N)">[AUDIO]</button>
+  <button id="mute-btn" type="button" title="Mutar/Desmutar ambiente (M)">SOM [M]</button>
+
+  <div id="status-hud" aria-live="polite">
+    <div class="status-line"><span>Ciclo / Hora</span><strong id="st-time">Noite · 23:40</strong></div>
+    <div class="status-line"><span>Clima</span><strong id="st-weather">Limpo</strong></div>
+    <div class="status-line"><span>TV</span><strong id="st-tv">ON</strong></div>
+    <div class="status-line"><span>Rádio</span><strong id="st-radio">PARADO</strong></div>
+    <div class="status-line"><span>Modem</span><strong id="st-modem">IDLE</strong></div>
+    <div class="status-line"><span>K7</span><strong id="st-k7">PARADO</strong></div>
+    <div class="status-line"><span>Luz</span><strong id="st-light">ACESA</strong></div>
+  </div>
+
+  <div id="config-panel" aria-label="Gráficos e Efeitos">
+    <div class="mixer-title">
+      <span>Gráficos &amp; Efeitos</span>
+      <span>[G]</span>
+    </div>
+    <div class="cfg-presets">
+      <button type="button" data-preset="low">PS1 / Leve</button>
+      <button type="button" data-preset="default">Padrão</button>
+      <button type="button" data-preset="full">Completo</button>
+    </div>
+    <div id="cfg-res-buttons">
+      <button type="button" data-cfg-res="320x180">320×180</button>
+      <button type="button" data-cfg-res="480x270">480×270</button>
+      <button type="button" data-cfg-res="640x360">640×360</button>
+    </div>
+    <label class="cfg-toggle"><span>Telas vivas (TV/Scope/PC)</span><input id="cfg-live-screens" type="checkbox" /></label>
+    <label class="cfg-toggle"><span>Clima (chuva e relâmpago)</span><input id="cfg-weather-fx" type="checkbox" /></label>
+    <label class="cfg-toggle"><span>Animações extras (fan/LED/K7)</span><input id="cfg-extra-anims" type="checkbox" /></label>
+    <label class="cfg-toggle"><span>Neblina (THREE.Fog)</span><input id="cfg-fog" type="checkbox" /></label>
+    <label class="cfg-toggle"><span>Eventos noturnos raros</span><input id="cfg-rare-events" type="checkbox" /></label>
+    <label class="cfg-toggle"><span>Pausar 3D no Modo Foco</span><input id="cfg-pause-focus" type="checkbox" /></label>
+    <div class="cfg-foot">
+      <span id="cfg-fps">FPS: --</span>
+      <button id="cfg-open-audio" type="button" style="flex:0 0 auto;">Mixer [N]</button>
+    </div>
+  </div>
+
+  <div id="audio-mixer-panel" aria-label="Mixer de Áudio e Resolução">
+    <div class="mixer-title">
+      <span>Mixer de Áudio</span>
+      <span>[N]</span>
+    </div>
+    <div class="mixer-row" data-channel="ambient">
+      <label for="mix-ambient">Ambiente</label>
+      <input id="mix-ambient" type="range" min="0" max="1" step="0.05" />
+      <button type="button" class="mixer-mute" data-mute="ambient">ON</button>
+    </div>
+    <div class="mixer-row" data-channel="rain">
+      <label for="mix-rain">Chuva</label>
+      <input id="mix-rain" type="range" min="0" max="1" step="0.05" />
+      <button type="button" class="mixer-mute" data-mute="rain">ON</button>
+    </div>
+    <div class="mixer-row" data-channel="tv">
+      <label for="mix-tv">TV</label>
+      <input id="mix-tv" type="range" min="0" max="1" step="0.05" />
+      <button type="button" class="mixer-mute" data-mute="tv">ON</button>
+    </div>
+    <div class="mixer-row" data-channel="radio">
+      <label for="mix-radio">Rádio</label>
+      <input id="mix-radio" type="range" min="0" max="1" step="0.05" />
+      <button type="button" class="mixer-mute" data-mute="radio">ON</button>
+    </div>
+    <div class="mixer-row" data-channel="sfx">
+      <label for="mix-sfx">Efeitos</label>
+      <input id="mix-sfx" type="range" min="0" max="1" step="0.05" />
+      <button type="button" class="mixer-mute" data-mute="sfx">ON</button>
+    </div>
+    <div id="res-section">
+      <div class="mixer-title"><span>Resolução Retrô</span></div>
+      <div id="res-buttons">
+        <button type="button" data-res="320x180">320×180</button>
+        <button type="button" data-res="480x270">480×270</button>
+        <button type="button" data-res="640x360">640×360</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="radio-panel" aria-live="polite">
+    <div id="radio-panel-title">
+      <span>Rádio 1984</span>
+      <span id="radio-hint-key">Sintonia AM/FM</span>
+    </div>
+    <div id="radio-track">Estática / Sinal</div>
+    <div id="radio-controls">
+      <button id="radio-band-btn" type="button" class="active">FM</button>
+      <button id="radio-hiss-btn" type="button" class="active">Chiado</button>
+    </div>
+  </div>
+
+  <div id="notebook-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div id="notebook-card">
+      <div id="notebook-head">
+        <span>CADERNO DE CAMPO // 1984</span>
+        <button id="notebook-close" type="button">Fechar [ESC]</button>
+      </div>
+      <textarea
+        id="notebook-text"
+        placeholder="Anote frequências, canais, ramais ou senhas de BBS..."
+        spellcheck="false"
+      ></textarea>
+      <div id="notebook-foot">
+        <span>SALVO NO NAVEGADOR (LOCAL)</span>
+        <span id="notebook-status">Pronto</span>
+      </div>
+    </div>
+  </div>
+
+  <div id="phone-overlay" role="dialog" aria-modal="true" aria-hidden="true">
+    <div id="phone-card">
+      <div id="phone-head">
+        <span>TELEFONE // 1984</span>
+        <button id="phone-hangup" type="button">Desligar [ESC]</button>
+      </div>
+      <div id="phone-display">_</div>
+      <div id="phone-status">LINHA ABERTA</div>
+      <div id="phone-keypad">
+        <button type="button" data-digit="1">1</button>
+        <button type="button" data-digit="2">2</button>
+        <button type="button" data-digit="3">3</button>
+        <button type="button" data-digit="4">4</button>
+        <button type="button" data-digit="5">5</button>
+        <button type="button" data-digit="6">6</button>
+        <button type="button" data-digit="7">7</button>
+        <button type="button" data-digit="8">8</button>
+        <button type="button" data-digit="9">9</button>
+        <button type="button" data-digit="*">*</button>
+        <button type="button" data-digit="0">0</button>
+        <button type="button" data-digit="#">#</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch-hud" aria-hidden="true">
+    <div id="touch-dpad">
+      <button type="button" class="empty" tabindex="-1"></button>
+      <button type="button" data-dir="forward">▲</button>
+      <button type="button" class="empty" tabindex="-1"></button>
+      <button type="button" data-dir="left">◀</button>
+      <button type="button" class="empty" tabindex="-1"></button>
+      <button type="button" data-dir="right">▶</button>
+      <button type="button" class="empty" tabindex="-1"></button>
+      <button type="button" data-dir="backward">▼</button>
+      <button type="button" class="empty" tabindex="-1"></button>
+    </div>
+    <div id="touch-actions">
+      <button id="touch-use" type="button">USAR [E]</button>
+      <button id="touch-back" type="button">VOLTAR [ESC]</button>
+      <div class="row">
+        <button id="touch-config" type="button">[CONFIG]</button>
+        <button id="touch-audio" type="button">[AUDIO]</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./room3d.js"></script>
+</body>
+</html>

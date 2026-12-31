@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QUASRIUM 21" VHF MONITOR — Simulador CRT &amp; Espectro VHF</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./styles/tv.css">
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
+
+    <main class="w-full max-w-7xl flex flex-col gap-4">
+
+        <!-- CHASSI DA TV CRT -->
+<section class="w-full max-w-5xl mx-auto">
+    <div class="tv-chassis rounded-3xl p-3 sm:p-5">
+        <div class="flex flex-col lg:flex-row lg:items-start gap-4 min-w-0">
+
+            <!-- TELA CRT -->
+            <div class="flex-1 min-w-0 tv-bezel rounded-2xl p-3 sm:p-4">
+                <div id="crtHousing" class="crt-housing w-full" title="Use a rodinha do mouse para sintonizar (Shift = ajuste ultra-fino 0.02 MHz)">
+                    <canvas id="crtCanvas" width="640" height="480"></canvas>
+                    <div class="crt-scanlines"></div>
+                    <div class="crt-glass"></div>
+                    <div id="crtGlow" class="crt-glow-overlay opacity-0"></div>
+
+                    <!-- OSD: Frequência / Canal -->
+                    <div id="osdChannel" class="osd-text absolute top-4 right-5 z-20 text-right opacity-0 transition-opacity duration-300 pointer-events-none select-none">
+                        <div class="text-3xl sm:text-4xl leading-none" id="osdChNum">VHF</div>
+                        <div class="text-xl sm:text-2xl osd-amber" id="osdFreq">55.25 MHz</div>
+                    </div>
+
+                    <!-- OSD: Status / Toast de Descoberta -->
+                    <div id="osdStatus" class="osd-text absolute top-4 left-5 z-20 text-xl sm:text-2xl opacity-0 transition-opacity duration-300 pointer-events-none select-none">
+                        AFC OFF
+                    </div>
+
+                    <!-- OSD: Volume -->
+                    <div id="osdVolume" class="osd-text absolute bottom-5 left-1/2 -translate-x-1/2 z-20 w-2/3 max-w-xs opacity-0 transition-opacity duration-300 pointer-events-none select-none">
+                        <div class="flex items-center justify-between text-xl sm:text-2xl mb-1">
+                            <span>VOL</span>
+                            <span id="osdVolumeNum">45</span>
+                        </div>
+                        <div class="w-full h-4 border-2 border-green-400/90 bg-black/70 p-0.5">
+                            <div id="osdVolumeBar" class="h-full bg-green-400 shadow-[0_0_8px_#4ade80] transition-all duration-100" style="width: 45%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Telemetria sob o tubo -->
+                <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-zinc-400 select-none">
+                    <span class="tracking-[0.22em] font-semibold text-zinc-300 uppercase">QUASRIUM 21" VHF MONITOR</span>
+                    <div class="flex items-center gap-3 font-osd text-base">
+                        <span id="hudSnr" class="text-emerald-400">SNR: -- dB</span>
+                        <span id="hudGhost" class="text-amber-400">GHOST: --%</span>
+                        <span id="hudSync" class="text-cyan-400">SYNC: OFF</span>
+                    </div>
+                </div>
+
+                <!-- BARRA DISCRETA DE PROGRAMAÇÃO PROCEDURAL -->
+                <div class="mt-2 flex flex-wrap items-center justify-between gap-2 bg-black/60 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 text-[11px]">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <span class="text-[9px] uppercase tracking-widest text-amber-400 font-bold shrink-0">Sinal</span>
+                        <span id="progTitle" class="font-osd text-sm text-zinc-200 truncate">—</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span id="progLockBarWrap" class="hidden items-center gap-1.5 text-[10px] text-emerald-400 font-osd">
+                            <span>LOCK</span>
+                            <span class="inline-block w-14 h-2 bg-zinc-900 border border-emerald-500/50 rounded-sm overflow-hidden">
+                                <span id="progLockBar" class="block h-full bg-emerald-400" style="width:0%"></span>
+                            </span>
+                        </span>
+                        <span id="progTimer" class="font-osd text-sm text-cyan-400">00:30</span>
+                        <button id="btnNextBlock" class="tv-btn rounded px-2 py-0.5 text-[10px] font-semibold text-zinc-200 cursor-pointer hover:text-amber-300" title="Avança +30s na grade das emissoras (CH 02, 04, 06, 07, 09, 11, 13)">
+                            +30s (Grade TV)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- GRÁFICO DE ESPECTRO AO VIVO (filtro seletivo via JS) -->
+                <div class="mt-2 spectrum-wrap p-1.5">
+                    <div class="flex items-center justify-between px-1 mb-1 text-[10px] font-osd text-xs text-zinc-400">
+                        <span>54 MHz</span>
+                        <span class="text-amber-400 tracking-wider">ESPECTRO RF AO VIVO (CLIQUE PARA PULAR)</span>
+                        <span>216 MHz</span>
+                    </div>
+                    <canvas id="spectrumCanvas" width="600" height="46" class="w-full h-11 block cursor-crosshair rounded"></canvas>
+                </div>
+            </div>
+            <!-- ^ FECHAMENTO DA TELA CRT / .tv-bezel -->
+
+            <!-- PAINEL FRONTAL DE CONTROLE TÁTIL -->
+            <aside class="w-full lg:w-64 lg:shrink-0 bg-[#15161a] rounded-2xl p-4 border border-zinc-800/90 shadow-inner flex flex-col justify-between gap-3">
+                <!-- Alto-falante + LED -->
+                <div class="flex flex-col gap-2">
+                    <div class="flex items-center justify-between px-0.5">
+                        <span class="text-[10px] tracking-widest uppercase text-zinc-500 font-semibold">Áudio Mono RF</span>
+                        <div class="flex items-center gap-2">
+                            <span id="powerLabel" class="text-[10px] uppercase tracking-wider text-zinc-400">Standby</span>
+                            <div id="powerLed" class="power-led"></div>
+                        </div>
+                    </div>
+                    <div class="speaker-grille h-12 w-full"></div>
+                </div>
+
+                <!-- Visor Digital de Frequência -->
+                <div class="bg-black border border-zinc-700/80 rounded-lg px-3 py-2 shadow-inner">
+                    <div class="flex items-baseline justify-between">
+                        <span class="text-[10px] uppercase tracking-wider text-zinc-500">Sintonia</span>
+                        <span id="panelFreqDisplay" class="font-osd text-2xl text-amber-400 tracking-wider leading-none">---.-- MHz</span>
+                    </div>
+                    <div class="flex items-center justify-between mt-1 pt-1 border-t border-zinc-900 text-[10px] text-zinc-400">
+                        <span>Fino: <strong id="panelFineDisplay" class="text-emerald-400">+0.00</strong></span>
+                        <span>Antena: <strong id="panelAntDisplay" class="text-cyan-400">20°</strong></span>
+                    </div>
+                </div>
+
+                <!-- Controles Principais de Power / Volume / AFC -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btnPower" class="tv-btn tv-btn-power col-span-2 rounded-lg py-2.5 px-3 text-xs font-semibold uppercase tracking-wider text-white flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.36-5.36a9 9 0 11-12.72 0" />
+                        </svg>
+                        <span id="btnPowerText">Ligar TV</span>
+                    </button>
+                    <button id="btnVolDown" class="tv-btn rounded-lg py-1.5 text-xs font-semibold text-zinc-200 cursor-pointer">VOL -</button>
+                    <button id="btnVolUp" class="tv-btn rounded-lg py-1.5 text-xs font-semibold text-zinc-200 cursor-pointer">VOL +</button>
+                    <button id="btnMute" class="tv-btn rounded-lg py-1.5 text-xs font-semibold text-zinc-200 cursor-pointer">MUDO</button>
+                    <button id="btnAfc" class="tv-btn rounded-lg py-1.5 text-xs font-semibold text-zinc-400 cursor-pointer">AFC: OFF</button>
+                </div>
+
+                <!-- Seletor VHF -->
+                <div>
+                    <div class="text-[9px] uppercase tracking-widest text-zinc-500 font-semibold mb-1.5">Seletor VHF</div>
+                    <div class="grid grid-cols-2 gap-1.5">
+                        <button id="btnChDown" class="tv-btn rounded py-1.5 font-osd text-base text-zinc-200 cursor-pointer">CH -</button>
+                        <button id="btnChUp" class="tv-btn rounded py-1.5 font-osd text-base text-zinc-200 cursor-pointer">CH +</button>
+                    </div>
+                </div>
+
+                <p class="text-[10px] text-zinc-500 text-center leading-snug">
+                    <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">←/→</kbd> sintoniza • <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">Shift</kbd> fino<br>
+                    <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">P</kbd> power • <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">M</kbd> mudo • <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">W/S</kbd> Pong
+                </p>
+            </aside>
+        </div>
+    </div>
+</section>
+
+
+        <!-- PAINEL DE SINTONIA TÁTIL & BANCADA (4 COLUNAS) -->
+        <section class="panel-box rounded-2xl p-4 sm:p-5 w-full max-w-5xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 text-xs">
+
+                <!-- Coluna 1: Sintonizador VHF (Grosso + Fino) -->
+                <div class="space-y-3">
+                    <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Sintonizador VHF</div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Dial Grosso (54–216)</span>
+                            <span id="valCoarse" class="font-osd text-sm text-amber-400">55.25 MHz</span>
+                        </div>
+                        <input id="sliderCoarse" type="range" min="54.0" max="216.0" step="0.05" value="55.25" class="crt-slider w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Ajuste Fino (±1.00)</span>
+                            <span id="valFine" class="font-osd text-sm text-emerald-400">+0.00 MHz</span>
+                        </div>
+                        <input id="sliderFine" type="range" min="-1.0" max="1.0" step="0.02" value="0" class="crt-slider silver w-full">
+                    </div>
+                    <div class="text-[10px] text-zinc-500">
+                        Explore manualmente entre as memórias e ajuste a antena para registrar sinais ocultos.
+                    </div>
+                </div>
+
+                <!-- Coluna 2: Antena Direcional -->
+                <div class="space-y-3">
+                    <div class="text-[10px] uppercase tracking-widest text-cyan-400 font-bold">Antena Direcional</div>
+                    <div class="flex items-center gap-3">
+                        <div class="compass-ring shrink-0">
+                            <div id="compassNeedle" class="compass-needle"></div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex justify-between text-[11px] mb-1">
+                                <span class="text-zinc-300">Ângulo (0°–360°)</span>
+                                <span id="valAnt" class="font-osd text-sm text-cyan-400">20°</span>
+                            </div>
+                            <input id="sliderAnt" type="range" min="0" max="360" step="1" value="20" class="crt-slider silver w-full">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Multipath Extra</span>
+                            <span id="valMultipath" class="font-osd text-sm text-zinc-300">0%</span>
+                        </div>
+                        <input id="sliderMultipath" type="range" min="0" max="100" value="0" class="crt-slider silver w-full">
+                    </div>
+                </div>
+
+                <!-- Coluna 3: Deflexão & Convergência -->
+                <div class="space-y-3">
+                    <div class="text-[10px] uppercase tracking-widest text-zinc-400 font-bold">Deflexão &amp; Tubo</div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">H-Hold / V-Hold</span>
+                            <span id="valHold" class="font-osd text-sm text-cyan-400">0 / 0</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="sliderHHold" type="range" min="-50" max="50" value="0" class="crt-slider silver w-full" title="H-Hold">
+                            <input id="sliderVHold" type="range" min="-50" max="50" value="0" class="crt-slider silver w-full" title="V-Hold">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Convergência RGB</span>
+                            <span id="valConvergence" class="font-osd text-sm text-rose-400">0.0 px</span>
+                        </div>
+                        <input id="sliderConvergence" type="range" min="0" max="8" step="0.5" value="0" class="crt-slider silver w-full">
+                    </div>
+                    <div class="flex items-center gap-4 pt-0.5">
+                        <label class="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
+                            <input id="chkDotCrawl" type="checkbox" checked class="accent-amber-500">
+                            <span>Dot Crawl</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
+                            <input id="chkBloom" type="checkbox" checked class="accent-amber-500">
+                            <span>Bloom</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Coluna 4: Imagem, Áudio & CVBS -->
+                <div class="space-y-3">
+                    <div class="text-[10px] uppercase tracking-widest text-zinc-400 font-bold">Imagem &amp; Entrada CVBS</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-0.5"><span class="text-zinc-400">Brilho</span><span id="valBrightness" class="text-zinc-300">100%</span></div>
+                            <input id="sliderBrightness" type="range" min="50" max="150" value="100" class="crt-slider silver w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-0.5"><span class="text-zinc-400">Contr.</span><span id="valContrast" class="text-zinc-300">108%</span></div>
+                            <input id="sliderContrast" type="range" min="60" max="160" value="108" class="crt-slider silver w-full">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Flyback / Hum 60Hz</span>
+                            <span id="valWhine" class="font-osd text-sm text-emerald-400">22%</span>
+                        </div>
+                        <input id="sliderWhine" type="range" min="0" max="100" value="22" class="crt-slider silver w-full">
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                        <button id="btnExtOff" class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-zinc-200 cursor-pointer">RF</button>
+                        <button id="btnExtCam" class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-cyan-300 cursor-pointer">Webcam</button>
+                        <label class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-amber-300 cursor-pointer">
+                            Arquivo
+                            <input id="extFileInput" type="file" accept="video/*,image/*" class="hidden">
+                        </label>
+                        <label class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-emerald-300 cursor-pointer" title="Mapeia vídeos, imagens e áudios de uma pasta em canais secretos no espectro VHF">
+                            Pasta→RF
+                            <input id="extFolderInput" type="file" webkitdirectory multiple accept="video/*,image/*,audio/*" class="hidden">
+                        </label>
+                        <button id="btnReset" class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-zinc-400 cursor-pointer">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO TRANSMISSOR VHF DE BANCADA (TX-VHF) -->
+        <section class="panel-box rounded-2xl p-4 sm:p-5 w-full max-w-5xl mx-auto border-red-900/40">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-zinc-800/80">
+                <div class="flex items-center gap-3">
+                    <div id="txLed" class="onair-led"></div>
+                    <div>
+                        <h2 class="text-[11px] uppercase tracking-widest text-rose-400 font-bold">Transmissor de Bancada (TX-VHF 54–216 MHz)</h2>
+                        <p class="text-[10px] text-zinc-500">Cadeia completa: Fonte → Modulador → PLL/Mixer → Filtro Passa-Faixa → PA → Casamento SWR → Antena</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btnTxTuneToRx" class="tv-btn rounded-lg px-2.5 py-1.5 text-[10px] font-semibold text-cyan-300 cursor-pointer" title="Sintoniza a TV na frequência do transmissor">
+                        Sintonizar TV no TX
+                    </button>
+                    <button id="btnTxOnAir" class="tx-btn-onair rounded-lg px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200 cursor-pointer">
+                        STANDBY
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 text-xs">
+                <!-- Fonte & Mensagem -->
+                <div class="space-y-2.5">
+                    <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">1. Fonte (Baseband)</div>
+                    <select id="txSourceSelect" class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-amber-500">
+                        <option value="text">Gerador de Texto / Morse</option>
+                        <option value="tone">Tom de Calibração (1 kHz)</option>
+                        <option value="file">Arquivo Local (Vídeo/Foto)</option>
+                    </select>
+                    <input id="txTextInput" type="text" maxlength="42" value="TX PIRATA // TESTE VHF" placeholder="Mensagem no ar..." class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-1.5 font-osd text-base text-emerald-300 outline-none focus:border-emerald-500">
+                    <label id="txFileWrap" class="hidden tv-btn rounded-lg px-2.5 py-1.5 text-[11px] text-center font-semibold text-amber-300 cursor-pointer">
+                        Escolher Vídeo/Imagem para TX
+                        <input id="txFileInput" type="file" accept="video/*,image/*" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Modulação & Frequência -->
+                <div class="space-y-2.5">
+                    <div class="text-[10px] uppercase tracking-widest text-cyan-400 font-bold">2. Modulador &amp; PLL</div>
+                    <select id="txModSelect" class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-cyan-500">
+                        <option value="am_vsb">AM-VSB (TV Analógica, BW 3.0)</option>
+                        <option value="fm">FM Banda Estreita (BW 1.8)</option>
+                        <option value="fsk">FSK Dados / RTTY (BW 1.4)</option>
+                        <option value="cw">CW / Morse (BW 1.0)</option>
+                    </select>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Frequência TX</span>
+                            <span id="valTxFreq" class="font-osd text-sm text-amber-400">98.50 MHz</span>
+                        </div>
+                        <input id="sliderTxFreq" type="range" min="54.0" max="216.0" step="0.05" value="98.50" class="crt-slider red w-full">
+                    </div>
+                </div>
+
+                <!-- PA & Antena TX -->
+                <div class="space-y-2.5">
+                    <div class="text-[10px] uppercase tracking-widest text-rose-400 font-bold">3. Estágio PA &amp; Antena</div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Potência (PA)</span>
+                            <span id="valTxPower" class="font-osd text-sm text-rose-400">40 W</span>
+                        </div>
+                        <input id="sliderTxPower" type="range" min="1" max="100" step="1" value="40" class="crt-slider red w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Azimute Emissão</span>
+                            <span id="valTxAngle" class="font-osd text-sm text-cyan-400">180°</span>
+                        </div>
+                        <input id="sliderTxAngle" type="range" min="0" max="360" step="1" value="180" class="crt-slider silver w-full">
+                    </div>
+                </div>
+
+                <!-- Filtro & SWR -->
+                <div class="space-y-2.5">
+                    <div class="text-[10px] uppercase tracking-widest text-emerald-400 font-bold">4. Filtro &amp; Impedância</div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Casamento (Z)</span>
+                            <span id="valTxImpedance" class="font-osd text-sm text-emerald-400">50 Ω</span>
+                        </div>
+                        <input id="sliderTxImpedance" type="range" min="20" max="150" step="1" value="50" class="crt-slider silver w-full">
+                    </div>
+                    <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
+                        <input id="chkTxHarmonicFilter" type="checkbox" checked class="accent-emerald-500">
+                        <span>Filtro Passa-Faixa (corta 2f)</span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-1.5 bg-black/70 border border-zinc-800 rounded-lg p-1.5 text-center font-osd text-sm">
+                        <div><div class="text-[9px] text-zinc-500 font-sans">FWD</div><div id="txMeterFwd" class="text-emerald-400">0 W</div></div>
+                        <div><div class="text-[9px] text-zinc-500 font-sans">REF</div><div id="txMeterRef" class="text-amber-400">0 W</div></div>
+                        <div><div class="text-[9px] text-zinc-500 font-sans">SWR</div><div id="txMeterSwr" class="text-cyan-400">1.0:1</div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CADERNO DE SINAIS (LOGBOOK DE DESCOBERTAS PERSISTENTE) -->
+      <section id="logbookSection" class="panel-box rounded-2xl p-4 sm:p-5 w-full max-w-5xl mx-auto hidden">
+
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-3">
+                    <h2 class="text-[11px] uppercase tracking-widest text-emerald-400 font-bold">Caderno de Sinais (Logbook)</h2>
+                    <span id="logCounter" class="font-osd text-base px-2 py-0.5 rounded bg-black/70 border border-emerald-500/40 text-emerald-300">0 / 11 descobertos</span>
+                </div>
+                <button id="btnClearLog" class="tv-btn rounded px-2.5 py-1 text-[10px] font-semibold text-rose-300 hover:text-rose-200 cursor-pointer">
+                    Limpar Log
+                </button>
+            </div>
+            <div id="logGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs"></div>
+        </section>
+    </main>
+
+    <!-- Elementos ocultos para entrada externa -->
+    <video id="extVideo" autoplay muted playsinline loop class="hidden"></video>
+    <img id="extImage" alt="Entrada externa" class="hidden">
+    <audio id="userMediaAudio" loop class="hidden"></audio>
+    <video id="userMediaVideo" autoplay muted playsinline loop class="hidden"></video>
+    <img id="userMediaImage" alt="Mídia local" class="hidden">
+    <video id="txMediaVideo" autoplay muted playsinline loop class="hidden"></video>
+    <img id="txMediaImage" alt="Mídia TX" class="hidden">
+
+    <script type="module" src="./js/main.js"></script>
+</body>
+</html>

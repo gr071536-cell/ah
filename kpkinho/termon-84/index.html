@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TERMON-84 // Estação Multi-OS CRT 1984</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=VT323&family=Inter:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles/crt.css" />
+  <link rel="stylesheet" href="styles/modem-deck.css" />
+</head>
+<body class="theme-green">
+
+  <div class="monitor-housing">
+    <div class="vents-top" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <div class="crt-recess">
+      <div class="crt-screen" id="crt-screen" title="Clique para focar o terminal">
+        <div class="standby-hint">Pressione POWER para ligar o terminal</div>
+        <div class="crt-glass-glare"></div>
+        <div class="crt-scanlines"></div>
+
+        <!-- Terminal Principal -->
+        <div class="crt-content" id="crt-content">
+          <div id="output-log"></div>
+          <div class="input-line" id="input-line" style="display: none;">
+            <span class="prompt-label" id="prompt-label">A:\&gt;</span>
+            <div class="term-input-wrapper">
+              <input
+                type="text"
+                id="terminal-input"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                spellcheck="false"
+                aria-label="Entrada de comando do terminal"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Editor de Texto em Tela Cheia (T-EDIT) -->
+        <div class="crt-overlay" id="editor-overlay">
+          <div class="overlay-bar">
+            <span id="editor-title">T-EDIT v1.0 // NOVO.TXT</span>
+            <span>[CTRL+S] SALVAR &nbsp; [ESC] SAIR</span>
+          </div>
+          <textarea id="editor-textarea" class="editor-textarea" spellcheck="false"></textarea>
+          <div class="overlay-status">
+            <span id="editor-msg">PRONTO</span>
+            <span id="editor-stats">LIN: 1  COL: 1  |  0 B</span>
+          </div>
+        </div>
+
+        <!-- Jogo SNAKE.EXE -->
+        <div class="crt-overlay" id="snake-overlay">
+          <div class="overlay-bar">
+            <span>SNAKE.EXE // TERMON-84 ARCADE</span>
+            <span id="snake-score">PONTOS: 000 &nbsp;|&nbsp; RECORDE: 000</span>
+          </div>
+          <div class="snake-board-wrap">
+            <pre id="snake-pre"></pre>
+          </div>
+          <div class="overlay-status">
+            <span>SETAS / WASD: MOVER &nbsp;|&nbsp; R: REINICIAR</span>
+            <span>[ESC] SAIR PARA O TERMINAL</span>
+          </div>
+        </div>
+
+        <!-- TERMON-OS GUI v1.0 -->
+        <div class="gui-desktop" id="gui-desktop">
+          <div class="gui-menubar" id="gui-menubar">
+            <div class="gui-menu-left">
+              <div class="gui-menu-item" data-menu="sys">
+                <span>[T]</span>
+                <div class="gui-dropdown">
+                  <div class="gui-drop-btn" data-action="about">Sobre o TERMON-OS...</div>
+                </div>
+              </div>
+              <div class="gui-menu-item" data-menu="file">
+                <span>ARQUIVO</span>
+                <div class="gui-dropdown">
+                  <div class="gui-drop-btn" data-action="open-a">Abrir Disquete A:</div>
+                  <div class="gui-drop-btn" data-action="open-b">Abrir Disquete B:</div>
+                  <div class="gui-drop-btn" data-action="new-note">Novo Bloco de Notas</div>
+                  <div class="gui-drop-btn" data-action="open-calc">Calculadora</div>
+                  <div class="gui-drop-btn" data-action="open-paint">Paint 1-Bit</div>
+                </div>
+              </div>
+              <div class="gui-menu-item" data-menu="special">
+                <span>ESPECIAL</span>
+                <div class="gui-dropdown">
+                  <div class="gui-drop-btn" data-action="toggle-phosphor">Alternar Fosforo P31/P39</div>
+                  <div class="gui-drop-btn" data-action="open-term">Voltar ao Terminal (DOS)</div>
+                  <div class="gui-drop-btn" data-action="reboot">Reiniciar (Menu de Boot)</div>
+                </div>
+              </div>
+            </div>
+            <div id="gui-clock">14/10/84  00:00</div>
+          </div>
+
+          <div class="gui-workspace" id="gui-workspace">
+            <div class="gui-icons">
+              <div class="gui-icon" data-dbl="open-a">
+                <div class="gui-icon-glyph">[A:]</div>
+                <span class="gui-icon-label">DISCO A:</span>
+              </div>
+              <div class="gui-icon" data-dbl="open-b">
+                <div class="gui-icon-glyph">[B:]</div>
+                <span class="gui-icon-label">DISCO B:</span>
+              </div>
+              <div class="gui-icon" data-dbl="new-note">
+                <div class="gui-icon-glyph">[TXT]</div>
+                <span class="gui-icon-label">NOTAS</span>
+              </div>
+              <div class="gui-icon" data-dbl="open-calc">
+                <div class="gui-icon-glyph">[+=]</div>
+                <span class="gui-icon-label">CALC</span>
+              </div>
+              <div class="gui-icon" data-dbl="open-paint">
+                <div class="gui-icon-glyph">[///]</div>
+                <span class="gui-icon-label">PAINT</span>
+              </div>
+              <div class="gui-icon" data-dbl="open-term">
+                <div class="gui-icon-glyph">[&gt;_]</div>
+                <span class="gui-icon-label">T-DOS</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="control-bar">
+      <div class="brand-badge">
+        <span class="brand-model">TERMON-84</span>
+        <span class="brand-sub">ESTAÇÃO MULTI-OS // CRT</span>
+      </div>
+
+      <div class="controls-group">
+        <button class="hw-btn" id="btn-disk-b" type="button" title="Inserir ou ejetar disquete na unidade B:">
+          <span class="floppy-led inserted" id="disk-b-led"></span>
+          <span id="disk-b-label">DISK B: IN</span>
+        </button>
+
+        <button class="hw-btn" id="btn-phosphor" type="button" title="Alternar cor do fósforo">
+          <span class="phosphor-dot"></span>
+          <span id="phosphor-label">P31 VERDE</span>
+        </button>
+
+        <button class="hw-btn" id="btn-mute" type="button" title="Ligar/Desligar som sintético">
+          <span id="mute-label">SOM: ON</span>
+        </button>
+
+        <button class="hw-btn power-btn" id="btn-power" type="button" title="Ligar ou desligar o computador">
+          <span class="led" id="power-led"></span>
+          <button class="hw-btn" id="btn-modem-deck" type="button" title="Mostrar ou ocultar painel do modem">
+  <span id="modem-deck-label">MODEM: OFF</span>
+</button>
+
+          <span>POWER</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODEM EXTERNO EMBAIXO DO GABINETE -->
+  <section id="modem-deck" class="modem-deck" aria-label="Painel do Modem" hidden>
+    <div class="modem-head">
+      <div class="modem-brand">
+        <span id="md-led-pwr" class="md-led"></span>
+        <strong>HAYES-84 MODEM</strong>
+        <span id="md-status" class="md-status">READY</span>
+      </div>
+      <div class="modem-leds">
+        <span><i id="md-led-oh" class="md-led"></i>OH</span>
+        <span><i id="md-led-cd" class="md-led"></i>CD</span>
+        <span><i id="md-led-aa" class="md-led"></i>AA</span>
+      </div>
+    </div>
+
+    <div class="modem-controls">
+      <button id="md-pwr" type="button">PWR</button>
+      <button id="md-ata" type="button">ATA (ATENDER)</button>
+      <button id="md-ath" type="button">ATH (DESLIGAR)</button>
+      <button id="md-aa" type="button">AUTO-ANS</button>
+      <button id="md-atz" type="button">ATZ (PADRÕES)</button>
+      <button id="md-dial" type="button">ATDL (REDISCAR)</button>
+      <button id="md-ring" type="button">SIMULAR RING</button>
+
+      <div class="md-vol">
+        <span>VOL</span>
+        <button id="md-vol-down" type="button">-</button>
+        <strong id="md-vol-val">L2</strong>
+        <button id="md-vol-up" type="button">+</button>
+      </div>
+    </div>
+  </section>
+
+  <input type="file" id="disk-import-input" accept=".json,application/json" style="display:none;" />
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

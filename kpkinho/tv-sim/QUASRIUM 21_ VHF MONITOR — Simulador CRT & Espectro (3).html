@@ -1,0 +1,2420 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QUASRIUM 21" VHF MONITOR — Simulador CRT &amp; Espectro VHF</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --ambient-color: rgba(45, 130, 195, 0.14);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #08090c;
+            background-image: radial-gradient(circle at 42% 32%, var(--ambient-color) 0%, #07080b 64%, #020204 100%);
+            color: #e5e7eb;
+            min-height: 100vh;
+            overflow-x: hidden;
+            transition: background 0.5s ease;
+        }
+
+        .font-osd {
+            font-family: 'VT323', monospace;
+        }
+
+        /* Chassi estilo cassette futurism / madeira escura retrô */
+        .tv-chassis {
+            background: linear-gradient(145deg, #2d241d 0%, #1a1511 46%, #110d0a 100%);
+            box-shadow:
+                0 30px 70px rgba(0, 0, 0, 0.9),
+                0 10px 25px rgba(0, 0, 0, 0.65),
+                inset 0 2px 3px rgba(255, 225, 190, 0.14),
+                inset 0 -3px 8px rgba(0, 0, 0, 0.78);
+            border: 1px solid #3f3126;
+            position: relative;
+        }
+
+        .tv-chassis::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background-image: repeating-linear-gradient(
+                92deg,
+                rgba(255, 255, 255, 0.014) 0px,
+                rgba(255, 255, 255, 0.014) 2px,
+                transparent 2px,
+                transparent 8px
+            );
+            pointer-events: none;
+        }
+
+        /* Moldura frontal grafite */
+        .tv-bezel {
+            background: linear-gradient(160deg, #26272c 0%, #111216 100%);
+            box-shadow:
+                inset 0 4px 12px rgba(0, 0, 0, 0.94),
+                inset 0 -2px 4px rgba(255, 255, 255, 0.05),
+                0 1px 0 rgba(255, 255, 255, 0.08);
+            border: 2px solid #0b0c0e;
+        }
+
+        /* Cavidade do tubo de vidro curvo */
+        .crt-housing {
+            background: #020203;
+            border-radius: 2.1rem / 1.7rem;
+            box-shadow:
+                inset 0 0 28px 8px rgba(0, 0, 0, 0.96),
+                0 0 0 3px #0d0e11,
+                0 2px 12px rgba(255, 255, 255, 0.04);
+            position: relative;
+            overflow: hidden;
+            aspect-ratio: 4 / 3;
+            cursor: ns-resize;
+        }
+
+        #crtCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+            background: #020203;
+        }
+
+        /* Scanlines + Máscara Aperture Grille RGB */
+        .crt-scanlines {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background:
+                linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.30) 50%),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.04), rgba(0, 255, 0, 0.02), rgba(0, 0, 255, 0.04));
+            background-size: 100% 3px, 3px 100%;
+            z-index: 10;
+        }
+
+        /* Reflexo de vidro curvo e vinheta de barril */
+        .crt-glass {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 12;
+            border-radius: 2.1rem / 1.7rem;
+            box-shadow:
+                inset 0 0 68px rgba(0, 0, 0, 0.78),
+                inset 0 0 18px rgba(0, 0, 0, 0.92);
+            background:
+                radial-gradient(ellipse at 26% 16%, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0.02) 30%, transparent 56%),
+                linear-gradient(125deg, rgba(255, 255, 255, 0.05) 0%, transparent 42%, rgba(255, 255, 255, 0.02) 100%);
+        }
+
+        .crt-glow-overlay {
+            position: absolute;
+            inset: -4px;
+            pointer-events: none;
+            z-index: 14;
+            border-radius: inherit;
+            box-shadow: 0 0 38px var(--ambient-color);
+            opacity: 0.75;
+            transition: opacity 0.4s ease;
+        }
+
+        .osd-text {
+            font-family: 'VT323', monospace;
+            color: #4ade80;
+            text-shadow: 0 0 9px rgba(74, 222, 128, 0.85), 2px 2px 0 rgba(0, 0, 0, 0.92);
+            letter-spacing: 2px;
+        }
+
+        .osd-amber {
+            color: #fbbf24;
+            text-shadow: 0 0 9px rgba(251, 191, 36, 0.8), 2px 2px 0 rgba(0, 0, 0, 0.92);
+        }
+
+        .speaker-grille {
+            background-image: repeating-linear-gradient(
+                to bottom,
+                #060607 0px,
+                #060607 4px,
+                #222327 4px,
+                #222327 7px
+            );
+            border-radius: 6px;
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.92);
+        }
+
+        .tv-btn {
+            background: linear-gradient(180deg, #35373d 0%, #1c1d21 100%);
+            border: 1px solid #0c0d0f;
+            box-shadow: 0 3px 5px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s ease;
+        }
+        .tv-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8), inset 0 1px 3px rgba(0, 0, 0, 0.6);
+        }
+
+        .tv-btn-power {
+            background: linear-gradient(180deg, #881d1d 0%, #450a0a 100%);
+            border: 1px solid #2b0606;
+        }
+        .tv-btn-power.is-on {
+            background: linear-gradient(180deg, #166534 0%, #052e16 100%);
+            border: 1px solid #064e3b;
+        }
+
+        .tx-btn-onair {
+            background: linear-gradient(180deg, #3f3f46 0%, #18181b 100%);
+            border: 1px solid #27272a;
+        }
+        .tx-btn-onair.is-live {
+            background: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+            border: 1px solid #ef4444;
+            box-shadow: 0 0 16px rgba(239, 68, 68, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+        }
+
+        .power-led {
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background: #ef4444;
+            box-shadow: 0 0 8px rgba(239, 68, 68, 0.8), inset 0 -1px 2px rgba(0,0,0,0.6);
+            transition: all 0.25s ease;
+        }
+        .power-led.is-on {
+            background: #22c55e;
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.95), 0 0 18px rgba(34, 197, 94, 0.45);
+        }
+
+        .onair-led {
+            width: 10px;
+            height: 10px;
+            border-radius: 9999px;
+            background: #3f3f46;
+            box-shadow: inset 0 -1px 2px rgba(0,0,0,0.8);
+            transition: all 0.2s ease;
+        }
+        .onair-led.is-live {
+            background: #ef4444;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.95), 0 0 18px rgba(239, 68, 68, 0.6);
+            animation: pulseLed 1s ease-in-out infinite alternate;
+        }
+        @keyframes pulseLed {
+            from { opacity: 0.7; }
+            to { opacity: 1; }
+        }
+
+        input[type="range"].crt-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            background: #0c0d10;
+            border-radius: 999px;
+            border: 1px solid #2c2f36;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.95);
+            outline: none;
+        }
+        input[type="range"].crt-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            border: 1px solid #18181b;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+            cursor: pointer;
+        }
+        input[type="range"].crt-slider.silver::-webkit-slider-thumb {
+            background: linear-gradient(180deg, #d4d4d8 0%, #52525b 100%);
+        }
+        input[type="range"].crt-slider.red::-webkit-slider-thumb {
+            background: linear-gradient(180deg, #ef4444 0%, #991b1b 100%);
+        }
+        input[type="range"].crt-slider::-moz-range-thumb {
+            width: 15px;
+            height: 15px;
+            border-radius: 50%;
+            background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%);
+            border: 1px solid #18181b;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+            cursor: pointer;
+        }
+
+        .panel-box {
+            background: linear-gradient(180deg, #14161a 0%, #0d0f12 100%);
+            border: 1px solid #2a2e35;
+            box-shadow: 0 16px 35px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255,255,255,0.04);
+        }
+
+        .spectrum-wrap {
+            background: #050709;
+            border: 1px solid #252a33;
+            box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9);
+            border-radius: 0.75rem;
+            overflow: hidden;
+        }
+
+        .compass-ring {
+            width: 58px;
+            height: 58px;
+            border-radius: 9999px;
+            background: radial-gradient(circle, #181b21 0%, #090a0c 100%);
+            border: 2px solid #3f3f46;
+            box-shadow: inset 0 2px 6px rgba(0,0,0,0.9), 0 2px 8px rgba(0,0,0,0.6);
+            position: relative;
+        }
+        .compass-needle {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 2px;
+            height: 22px;
+            background: linear-gradient(to top, transparent 0%, #f59e0b 35%, #fef08a 100%);
+            transform-origin: bottom center;
+            transform: translate(-50%, -100%) rotate(0deg);
+            border-radius: 999px;
+            box-shadow: 0 0 6px rgba(245, 158, 11, 0.8);
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-3 sm:p-5">
+
+    <main class="w-full max-w-7xl flex flex-col gap-4">
+
+        <!-- CHASSI DA TV CRT -->
+        <section class="w-full max-w-5xl mx-auto">
+            <div class="tv-chassis rounded-3xl p-3 sm:p-5">
+                <div class="flex flex-col lg:flex-row gap-4">
+
+                    <!-- TELA CRT -->
+                    <div class="flex-1 tv-bezel rounded-2xl p-3 sm:p-4">
+                        <div id="crtHousing" class="crt-housing w-full" title="Use a rodinha do mouse para sintonizar (Shift = ajuste ultra-fino 0.02 MHz)">
+                            <canvas id="crtCanvas" width="640" height="480"></canvas>
+                            <div class="crt-scanlines"></div>
+                            <div class="crt-glass"></div>
+                            <div id="crtGlow" class="crt-glow-overlay opacity-0"></div>
+
+                            <!-- OSD: Frequência / Canal -->
+                            <div id="osdChannel" class="osd-text absolute top-4 right-5 z-20 text-right opacity-0 transition-opacity duration-300 pointer-events-none select-none">
+                                <div class="text-3xl sm:text-4xl leading-none" id="osdChNum">VHF</div>
+                                <div class="text-xl sm:text-2xl osd-amber" id="osdFreq">55.25 MHz</div>
+                            </div>
+
+                            <!-- OSD: Status / Toast de Descoberta -->
+                            <div id="osdStatus" class="osd-text absolute top-4 left-5 z-20 text-xl sm:text-2xl opacity-0 transition-opacity duration-300 pointer-events-none select-none">
+                                AFC OFF
+                            </div>
+
+                            <!-- OSD: Volume -->
+                            <div id="osdVolume" class="osd-text absolute bottom-5 left-1/2 -translate-x-1/2 z-20 w-2/3 max-w-xs opacity-0 transition-opacity duration-300 pointer-events-none select-none">
+                                <div class="flex items-center justify-between text-xl sm:text-2xl mb-1">
+                                    <span>VOL</span>
+                                    <span id="osdVolumeNum">45</span>
+                                </div>
+                                <div class="w-full h-4 border-2 border-green-400/90 bg-black/70 p-0.5">
+                                    <div id="osdVolumeBar" class="h-full bg-green-400 shadow-[0_0_8px_#4ade80] transition-all duration-100" style="width: 45%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Telemetria sob o tubo -->
+                        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-zinc-400 select-none">
+                            <span class="tracking-[0.22em] font-semibold text-zinc-300 uppercase">QUASRIUM 21" VHF MONITOR</span>
+                            <div class="flex items-center gap-3 font-osd text-base">
+                                <span id="hudSnr" class="text-emerald-400">SNR: -- dB</span>
+                                <span id="hudGhost" class="text-amber-400">GHOST: --%</span>
+                                <span id="hudSync" class="text-cyan-400">SYNC: OFF</span>
+                            </div>
+                        </div>
+
+                        <!-- BARRA DISCRETA DE PROGRAMAÇÃO PROCEDURAL -->
+                        <div class="mt-2 flex flex-wrap items-center justify-between gap-2 bg-black/60 border border-zinc-800/80 rounded-lg px-2.5 py-1.5 text-[11px]">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="text-[9px] uppercase tracking-widest text-amber-400 font-bold shrink-0">Sinal</span>
+                                <span id="progTitle" class="font-osd text-sm text-zinc-200 truncate">—</span>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <span id="progLockBarWrap" class="hidden items-center gap-1.5 text-[10px] text-emerald-400 font-osd">
+                                    <span>LOCK</span>
+                                    <span class="inline-block w-14 h-2 bg-zinc-900 border border-emerald-500/50 rounded-sm overflow-hidden">
+                                        <span id="progLockBar" class="block h-full bg-emerald-400" style="width:0%"></span>
+                                    </span>
+                                </span>
+                                <span id="progTimer" class="font-osd text-sm text-cyan-400">00:30</span>
+                                <button id="btnNextBlock" class="tv-btn rounded px-2 py-0.5 text-[10px] font-semibold text-zinc-200 cursor-pointer hover:text-amber-300" title="Avança +30s na grade das emissoras (CH 02, 04, 07, 11)">
+                                    +30s (Grade TV)
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- GRÁFICO DE ESPECTRO AO VIVO (sem spoilers dos sinais) -->
+                        <div class="mt-2 spectrum-wrap p-1.5">
+                            <div class="flex items-center justify-between px-1 mb-1 text-[10px] font-osd text-xs text-zinc-400">
+                                <span>54 MHz</span>
+                                <span class="text-amber-400 tracking-wider">ESPECTRO RF AO VIVO (CLIQUE PARA PULAR)</span>
+                                <span>216 MHz</span>
+                            </div>
+                            <canvas id="spectrumCanvas" width="600" height="46" class="w-full h-11 block cursor-crosshair rounded"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- PAINEL FRONTAL DE CONTROLE TÁTIL -->
+                    <aside class="w-full lg:w-64 bg-[#15161a] rounded-2xl p-4 border border-zinc-800/90 shadow-inner flex flex-col justify-between gap-3">
+
+                        <!-- Alto-falante + LED -->
+                        <div class="flex flex-col gap-2">
+                            <div class="flex items-center justify-between px-0.5">
+                                <span class="text-[10px] tracking-widest uppercase text-zinc-500 font-semibold">Áudio Mono RF</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="powerLabel" class="text-[10px] uppercase tracking-wider text-zinc-400">Standby</span>
+                                    <div id="powerLed" class="power-led"></div>
+                                </div>
+                            </div>
+                            <div class="speaker-grille h-12 w-full"></div>
+                        </div>
+
+                        <!-- Visor Digital de Frequência -->
+                        <div class="bg-black border border-zinc-700/80 rounded-lg px-3 py-2 shadow-inner">
+                            <div class="flex items-baseline justify-between">
+                                <span class="text-[10px] uppercase tracking-wider text-zinc-500">Sintonia</span>
+                                <span id="panelFreqDisplay" class="font-osd text-2xl text-amber-400 tracking-wider leading-none">---.-- MHz</span>
+                            </div>
+                            <div class="flex items-center justify-between mt-1 pt-1 border-t border-zinc-900 text-[10px] text-zinc-400">
+                                <span>Fino: <strong id="panelFineDisplay" class="text-emerald-400">+0.00</strong></span>
+                                <span>Antena: <strong id="panelAntDisplay" class="text-cyan-400">20°</strong></span>
+                            </div>
+                        </div>
+
+                        <!-- Controles Principais de Power / Volume / AFC -->
+                        <div class="grid grid-cols-2 gap-2">
+                            <button id="btnPower" class="tv-btn tv-btn-power col-span-2 rounded-lg py-2.5 px-3 text-xs font-semibold uppercase tracking-wider text-white flex items-center justify-center gap-2 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v9m6.36-5.36a9 9 0 11-12.72 0" />
+                                </svg>
+                                <span id="btnPowerText">Ligar TV</span>
+                            </button>
+                            <button id="btnVolDown" class="tv-btn rounded-lg py-1.5 text-xs font-semibold text-zinc-200 cursor-pointer">VOL -</button>
+                            <button id="btnVolUp" class="tv-btn rounded-lg py-1.5 text-xs font-semibold text-zinc-200 cursor-pointer">VOL +</button>
+                            <button id="btnMute" class="tv-btn rounded-lg py-1.5 text-xs font-semibold text-zinc-200 cursor-pointer">MUDO</button>
+                            <button id="btnAfc" class="tv-btn rounded-lg py-1.5 text-xs font-semibold text-zinc-400 cursor-pointer">AFC: OFF</button>
+                        </div>
+
+                        <!-- Memórias VHF -->
+                        <div>
+                            <div class="text-[9px] uppercase tracking-widest text-zinc-500 font-semibold mb-1.5">Memórias VHF</div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button class="tv-btn rounded py-1 text-[11px] font-osd text-sm text-zinc-200 cursor-pointer" data-freq="55.25">CH 02</button>
+                                <button class="tv-btn rounded py-1 text-[11px] font-osd text-sm text-zinc-200 cursor-pointer" data-freq="67.25">CH 04</button>
+                                <button class="tv-btn rounded py-1 text-[11px] font-osd text-sm text-zinc-200 cursor-pointer" data-freq="77.25">CH 05</button>
+                                <button class="tv-btn rounded py-1 text-[11px] font-osd text-sm text-zinc-200 cursor-pointer" data-freq="175.25">CH 07</button>
+                                <button class="tv-btn rounded py-1 text-[11px] font-osd text-sm text-zinc-200 cursor-pointer" data-freq="187.25">CH 09</button>
+                                <button class="tv-btn rounded py-1 text-[11px] font-osd text-sm text-zinc-200 cursor-pointer" data-freq="199.25">CH 11</button>
+                            </div>
+                        </div>
+
+                        <p class="text-[10px] text-zinc-500 text-center leading-snug">
+                            <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">←/→</kbd> sintoniza • <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">Shift</kbd> fino<br>
+                            <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">P</kbd> power • <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">M</kbd> mudo • <kbd class="px-1 bg-zinc-800 rounded text-zinc-300">W/S</kbd> Pong
+                        </p>
+                    </aside>
+                </div>
+            </div>
+        </section>
+
+        <!-- PAINEL DE SINTONIA TÁTIL & BANCADA (4 COLUNAS) -->
+        <section class="panel-box rounded-2xl p-4 sm:p-5 w-full max-w-5xl mx-auto">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 text-xs">
+
+                <!-- Coluna 1: Sintonizador VHF (Grosso + Fino) -->
+                <div class="space-y-3">
+                    <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">Sintonizador VHF</div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Dial Grosso (54–216)</span>
+                            <span id="valCoarse" class="font-osd text-sm text-amber-400">55.25 MHz</span>
+                        </div>
+                        <input id="sliderCoarse" type="range" min="54.0" max="216.0" step="0.05" value="55.25" class="crt-slider w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Ajuste Fino (±1.00)</span>
+                            <span id="valFine" class="font-osd text-sm text-emerald-400">+0.00 MHz</span>
+                        </div>
+                        <input id="sliderFine" type="range" min="-1.0" max="1.0" step="0.02" value="0" class="crt-slider silver w-full">
+                    </div>
+                    <div class="text-[10px] text-zinc-500">
+                        Explore manualmente entre as memórias e ajuste a antena para registrar sinais ocultos.
+                    </div>
+                </div>
+
+                <!-- Coluna 2: Antena Direcional -->
+                <div class="space-y-3">
+                    <div class="text-[10px] uppercase tracking-widest text-cyan-400 font-bold">Antena Direcional</div>
+                    <div class="flex items-center gap-3">
+                        <div class="compass-ring shrink-0">
+                            <div id="compassNeedle" class="compass-needle"></div>
+                        </div>
+                        <div class="flex-1">
+                            <div class="flex justify-between text-[11px] mb-1">
+                                <span class="text-zinc-300">Ângulo (0°–360°)</span>
+                                <span id="valAnt" class="font-osd text-sm text-cyan-400">20°</span>
+                            </div>
+                            <input id="sliderAnt" type="range" min="0" max="360" step="1" value="20" class="crt-slider silver w-full">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Multipath Extra</span>
+                            <span id="valMultipath" class="font-osd text-sm text-zinc-300">0%</span>
+                        </div>
+                        <input id="sliderMultipath" type="range" min="0" max="100" value="0" class="crt-slider silver w-full">
+                    </div>
+                </div>
+
+                <!-- Coluna 3: Deflexão & Convergência -->
+                <div class="space-y-3">
+                    <div class="text-[10px] uppercase tracking-widest text-zinc-400 font-bold">Deflexão &amp; Tubo</div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">H-Hold / V-Hold</span>
+                            <span id="valHold" class="font-osd text-sm text-cyan-400">0 / 0</span>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input id="sliderHHold" type="range" min="-50" max="50" value="0" class="crt-slider silver w-full" title="H-Hold">
+                            <input id="sliderVHold" type="range" min="-50" max="50" value="0" class="crt-slider silver w-full" title="V-Hold">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Convergência RGB</span>
+                            <span id="valConvergence" class="font-osd text-sm text-rose-400">0.0 px</span>
+                        </div>
+                        <input id="sliderConvergence" type="range" min="0" max="8" step="0.5" value="0" class="crt-slider silver w-full">
+                    </div>
+                    <div class="flex items-center gap-4 pt-0.5">
+                        <label class="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
+                            <input id="chkDotCrawl" type="checkbox" checked class="accent-amber-500">
+                            <span>Dot Crawl</span>
+                        </label>
+                        <label class="flex items-center gap-1.5 text-[11px] text-zinc-300 cursor-pointer select-none">
+                            <input id="chkBloom" type="checkbox" checked class="accent-amber-500">
+                            <span>Bloom</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Coluna 4: Imagem, Áudio & CVBS -->
+                <div class="space-y-3">
+                    <div class="text-[10px] uppercase tracking-widest text-zinc-400 font-bold">Imagem &amp; Entrada CVBS</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-0.5"><span class="text-zinc-400">Brilho</span><span id="valBrightness" class="text-zinc-300">100%</span></div>
+                            <input id="sliderBrightness" type="range" min="50" max="150" value="100" class="crt-slider silver w-full">
+                        </div>
+                        <div>
+                            <div class="flex justify-between text-[10px] mb-0.5"><span class="text-zinc-400">Contr.</span><span id="valContrast" class="text-zinc-300">108%</span></div>
+                            <input id="sliderContrast" type="range" min="60" max="160" value="108" class="crt-slider silver w-full">
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Flyback / Hum 60Hz</span>
+                            <span id="valWhine" class="font-osd text-sm text-emerald-400">22%</span>
+                        </div>
+                        <input id="sliderWhine" type="range" min="0" max="100" value="22" class="crt-slider silver w-full">
+                    </div>
+                    <div class="flex flex-wrap gap-1.5 pt-0.5">
+                        <button id="btnExtOff" class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-zinc-200 cursor-pointer">RF</button>
+                        <button id="btnExtCam" class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-cyan-300 cursor-pointer">Webcam</button>
+                        <label class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-amber-300 cursor-pointer">
+                            Arquivo
+                            <input id="extFileInput" type="file" accept="video/*,image/*" class="hidden">
+                        </label>
+                        <label class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-emerald-300 cursor-pointer" title="Mapeia vídeos, imagens e áudios de uma pasta em canais secretos no espectro VHF">
+                            Pasta→RF
+                            <input id="extFolderInput" type="file" webkitdirectory multiple accept="video/*,image/*,audio/*" class="hidden">
+                        </label>
+                        <button id="btnReset" class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-zinc-400 cursor-pointer">Reset</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÓDULO TRANSMISSOR VHF DE BANCADA (TX-VHF) -->
+        <section class="panel-box rounded-2xl p-4 sm:p-5 w-full max-w-5xl mx-auto border-red-900/40">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-zinc-800/80">
+                <div class="flex items-center gap-3">
+                    <div id="txLed" class="onair-led"></div>
+                    <div>
+                        <h2 class="text-[11px] uppercase tracking-widest text-rose-400 font-bold">Transmissor de Bancada (TX-VHF 54–216 MHz)</h2>
+                        <p class="text-[10px] text-zinc-500">Cadeia completa: Fonte → Modulador → PLL/Mixer → Filtro Passa-Faixa → PA → Casamento SWR → Antena</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="btnTxTuneToRx" class="tv-btn rounded-lg px-2.5 py-1.5 text-[10px] font-semibold text-cyan-300 cursor-pointer" title="Sintoniza a TV na frequência do transmissor">
+                        Sintonizar TV no TX
+                    </button>
+                    <button id="btnTxOnAir" class="tx-btn-onair rounded-lg px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-zinc-200 cursor-pointer">
+                        STANDBY
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 text-xs">
+                <!-- Fonte & Mensagem -->
+                <div class="space-y-2.5">
+                    <div class="text-[10px] uppercase tracking-widest text-amber-400 font-bold">1. Fonte (Baseband)</div>
+                    <select id="txSourceSelect" class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-amber-500">
+                        <option value="text">Gerador de Texto / Morse</option>
+                        <option value="tone">Tom de Calibração (1 kHz)</option>
+                        <option value="file">Arquivo Local (Vídeo/Foto)</option>
+                    </select>
+                    <input id="txTextInput" type="text" maxlength="42" value="TX PIRATA // TESTE VHF" placeholder="Mensagem no ar..." class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-1.5 font-osd text-base text-emerald-300 outline-none focus:border-emerald-500">
+                    <label id="txFileWrap" class="hidden tv-btn rounded-lg px-2.5 py-1.5 text-[11px] text-center font-semibold text-amber-300 cursor-pointer">
+                        Escolher Vídeo/Imagem para TX
+                        <input id="txFileInput" type="file" accept="video/*,image/*" class="hidden">
+                    </label>
+                </div>
+
+                <!-- Modulação & Frequência -->
+                <div class="space-y-2.5">
+                    <div class="text-[10px] uppercase tracking-widest text-cyan-400 font-bold">2. Modulador &amp; PLL</div>
+                    <select id="txModSelect" class="w-full bg-black border border-zinc-700 rounded-lg px-2.5 py-1.5 text-xs text-zinc-200 outline-none focus:border-cyan-500">
+                        <option value="am_vsb">AM-VSB (TV Analógica, BW 3.0)</option>
+                        <option value="fm">FM Banda Estreita (BW 1.8)</option>
+                        <option value="fsk">FSK Dados / RTTY (BW 1.4)</option>
+                        <option value="cw">CW / Morse (BW 1.0)</option>
+                    </select>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Frequência TX</span>
+                            <span id="valTxFreq" class="font-osd text-sm text-amber-400">98.50 MHz</span>
+                        </div>
+                        <input id="sliderTxFreq" type="range" min="54.0" max="216.0" step="0.05" value="98.50" class="crt-slider red w-full">
+                    </div>
+                </div>
+
+                <!-- PA & Antena TX -->
+                <div class="space-y-2.5">
+                    <div class="text-[10px] uppercase tracking-widest text-rose-400 font-bold">3. Estágio PA &amp; Antena</div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Potência (PA)</span>
+                            <span id="valTxPower" class="font-osd text-sm text-rose-400">40 W</span>
+                        </div>
+                        <input id="sliderTxPower" type="range" min="1" max="100" step="1" value="40" class="crt-slider red w-full">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Azimute Emissão</span>
+                            <span id="valTxAngle" class="font-osd text-sm text-cyan-400">180°</span>
+                        </div>
+                        <input id="sliderTxAngle" type="range" min="0" max="360" step="1" value="180" class="crt-slider silver w-full">
+                    </div>
+                </div>
+
+                <!-- Filtro & SWR -->
+                <div class="space-y-2.5">
+                    <div class="text-[10px] uppercase tracking-widest text-emerald-400 font-bold">4. Filtro &amp; Impedância</div>
+                    <div>
+                        <div class="flex justify-between text-[11px] mb-1">
+                            <span class="text-zinc-300">Casamento (Z)</span>
+                            <span id="valTxImpedance" class="font-osd text-sm text-emerald-400">50 Ω</span>
+                        </div>
+                        <input id="sliderTxImpedance" type="range" min="20" max="150" step="1" value="50" class="crt-slider silver w-full">
+                    </div>
+                    <label class="flex items-center gap-2 text-[11px] text-zinc-300 cursor-pointer select-none">
+                        <input id="chkTxHarmonicFilter" type="checkbox" checked class="accent-emerald-500">
+                        <span>Filtro Passa-Faixa (corta 2f)</span>
+                    </label>
+                    <div class="grid grid-cols-3 gap-1.5 bg-black/70 border border-zinc-800 rounded-lg p-1.5 text-center font-osd text-sm">
+                        <div><div class="text-[9px] text-zinc-500 font-sans">FWD</div><div id="txMeterFwd" class="text-emerald-400">0 W</div></div>
+                        <div><div class="text-[9px] text-zinc-500 font-sans">REF</div><div id="txMeterRef" class="text-amber-400">0 W</div></div>
+                        <div><div class="text-[9px] text-zinc-500 font-sans">SWR</div><div id="txMeterSwr" class="text-cyan-400">1.0:1</div></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CADERNO DE SINAIS (LOGBOOK DE DESCOBERTAS PERSISTENTE) -->
+        <section class="panel-box rounded-2xl p-4 sm:p-5 w-full max-w-5xl mx-auto">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div class="flex items-center gap-3">
+                    <h2 class="text-[11px] uppercase tracking-widest text-emerald-400 font-bold">Caderno de Sinais (Logbook)</h2>
+                    <span id="logCounter" class="font-osd text-base px-2 py-0.5 rounded bg-black/70 border border-emerald-500/40 text-emerald-300">0 / 11 descobertos</span>
+                </div>
+                <button id="btnClearLog" class="tv-btn rounded px-2.5 py-1 text-[10px] font-semibold text-rose-300 hover:text-rose-200 cursor-pointer">
+                    Limpar Log
+                </button>
+            </div>
+            <div id="logGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-xs"></div>
+        </section>
+    </main>
+
+    <!-- Elementos ocultos para entrada externa -->
+    <video id="extVideo" autoplay muted playsinline loop class="hidden"></video>
+    <img id="extImage" alt="Entrada externa" class="hidden">
+    <audio id="userMediaAudio" loop class="hidden"></audio>
+    <video id="userMediaVideo" autoplay muted playsinline loop class="hidden"></video>
+    <img id="userMediaImage" alt="Mídia local" class="hidden">
+    <video id="txMediaVideo" autoplay muted playsinline loop class="hidden"></video>
+    <img id="txMediaImage" alt="Mídia TX" class="hidden">
+
+    <script>
+        (() => {
+            // =========================================================
+            // UTILITÁRIOS DE SEED & RNG DETERMINÍSTICO (MULBERRY32)
+            // =========================================================
+            function hashString(str) {
+                let h = 2166136261 >>> 0;
+                for (let i = 0; i < str.length; i++) {
+                    h ^= str.charCodeAt(i);
+                    h = Math.imul(h, 16777619);
+                }
+                return h >>> 0;
+            }
+
+            function mulberry32(seed) {
+                let a = seed >>> 0;
+                return function() {
+                    a |= 0;
+                    a = (a + 0x6D2B79F5) | 0;
+                    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+                    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+                    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+                };
+            }
+
+            function pick(rng, arr) {
+                return arr[Math.floor(rng() * arr.length)];
+            }
+
+            // =========================================================
+            // MAPA DO ESPECTRO VHF (54.00 - 216.00 MHz)
+            // =========================================================
+            const STATIONS = [
+                // Memórias VHF (Padrão)
+                { id: 'ch2',      label: 'CH 02',       category: 'TV',          freq: 55.25,  bw: 3.4, power: 1.00, angle: 20,  fading: 0.00, secret: false, hasSchedule: true,  ambient: 'rgba(65,145,220,0.16)' },
+                { id: 'ch4',      label: 'CH 04',       category: 'TV',          freq: 67.25,  bw: 3.2, power: 0.92, angle: 110, fading: 0.05, secret: false, hasSchedule: true,  ambient: 'rgba(180,185,200,0.13)' },
+                { id: 'ch5',      label: 'CH 05',       category: 'TV',          freq: 77.25,  bw: 3.2, power: 0.95, angle: 310, fading: 0.03, secret: false, hasSchedule: false, ambient: 'rgba(200,215,255,0.12)' },
+                { id: 'ch7',      label: 'CH 07',       category: 'TV',          freq: 175.25, bw: 3.0, power: 0.90, angle: 45,  fading: 0.04, secret: false, hasSchedule: true,  ambient: 'rgba(34,197,94,0.16)' },
+                { id: 'ch9',      label: 'CH 09',       category: 'TV',          freq: 187.25, bw: 3.2, power: 0.94, angle: 10,  fading: 0.05, secret: false, hasSchedule: false, ambient: 'rgba(6,182,212,0.16)' },
+                { id: 'ch11',     label: 'CH 11',       category: 'TV',          freq: 199.25, bw: 3.2, power: 0.92, angle: 290, fading: 0.04, secret: false, hasSchedule: true,  ambient: 'rgba(139,92,246,0.15)' },
+
+                // Sinais Escondidos & Rede de Pistas Interligadas (11 sinais catalogáveis)
+                { id: 'beacon',   label: 'BEACON MORSE', category: 'RÁDIO/MORSE', freq: 61.80,  bw: 1.6, power: 0.76, angle: 330, fading: 0.09, secret: true, hasSchedule: false, ambient: 'rgba(56,189,248,0.14)',  linkNote: 'Morse aponta para 143.15 MHz @ 85°' },
+                { id: 'carrier',  label: 'CARRIER',      category: 'ANOMALIA',    freq: 92.50,  bw: 1.5, power: 0.85, angle: 65,  fading: 0.08, secret: true, hasSchedule: false, ambient: 'rgba(245,158,11,0.14)', linkNote: 'Portadora de referência do Setor 4' },
+                { id: 'data_fsk', label: 'DATA-FSK',     category: 'DADOS',       freq: 105.70, bw: 2.0, power: 0.80, angle: 240, fading: 0.11, secret: true, hasSchedule: false, ambient: 'rgba(16,185,129,0.15)', linkNote: 'Pacotes FSK citam 187.25 e 208.60' },
+                { id: 'sstv',     label: 'SSTV FAX',     category: 'DADOS',       freq: 118.40, bw: 2.2, power: 0.82, angle: 215, fading: 0.14, secret: true, hasSchedule: false, ambient: 'rgba(16,185,129,0.15)', linkNote: 'Mapa concêntrico de calibração RF' },
+                { id: 'numbers',  label: 'NUMBERS',      category: 'ANOMALIA',    freq: 136.80, bw: 2.0, power: 0.78, angle: 145, fading: 0.18, secret: true, hasSchedule: false, ambient: 'rgba(239,68,68,0.15)',  linkNote: 'Códigos interceptados pelo Pager 169.90' },
+                { id: 'pirate',   label: 'TV PIRATA',    category: 'PIRATA',      freq: 143.15, bw: 2.2, power: 0.80, angle: 85,  fading: 0.12, secret: true, hasSchedule: false, ambient: 'rgba(244,63,94,0.16)',  linkNote: 'Cita 136.80 e o co-canal 187.25 @ 190°' },
+                { id: 'motor',    label: 'EMI-50',       category: 'ANOMALIA',    freq: 152.00, bw: 4.0, power: 0.75, angle: 280, fading: 0.06, secret: true, hasSchedule: false, ambient: 'rgba(250,204,21,0.12)', linkNote: 'Ruído industrial próximo à torre' },
+                { id: 'harmonic', label: 'HARMÔNICO',    category: 'ANOMALIA',    freq: 164.30, bw: 2.4, power: 0.64, angle: 35,  fading: 0.22, secret: true, hasSchedule: false, ambient: 'rgba(148,163,184,0.11)',linkNote: 'Eco fraco de transmissão VHF baixa' },
+                { id: 'pager',    label: 'PAGER POCSAG', category: 'DADOS',       freq: 169.90, bw: 1.8, power: 0.74, angle: 260, fading: 0.10, secret: true, hasSchedule: false, ambient: 'rgba(163,230,53,0.14)', linkNote: 'Menciona Setor 4, 208.60 e 136.80' },
+                { id: 'hidden',   label: 'UNK-187',      category: 'ANOMALIA',    freq: 187.25, bw: 3.0, power: 0.88, angle: 190, fading: 0.10, secret: true, hasSchedule: false, ambient: 'rgba(168,85,247,0.18)', linkNote: 'Co-canal oculto nas costas do CH 09' },
+                { id: 'subframe', label: 'CCTV SETOR 4', category: 'CCTV',        freq: 208.60, bw: 2.0, power: 0.82, angle: 125, fading: 0.09, secret: true, hasSchedule: false, ambient: 'rgba(217,70,239,0.17)', linkNote: 'Conexão: 105.70 + 187.25 + 208.60' }
+            ];
+
+            const SIGNAL_LINKS = [
+                ['beacon', 'pirate'],
+                ['pirate', 'numbers'],
+                ['pirate', 'hidden'],
+                ['pager', 'numbers'],
+                ['pager', 'subframe'],
+                ['data_fsk', 'hidden'],
+                ['data_fsk', 'subframe'],
+                ['hidden', 'subframe']
+            ];
+
+            const SECRET_STATIONS = STATIONS.filter(s => s.secret);
+            const LOG_KEY = 'quasrium21_discovered_signals_v2';
+            const BLOCK_DURATION_SEC = 30;
+
+            // =========================================================
+            // ESTADO GLOBAL
+            // =========================================================
+            const state = {
+                isOn: false,
+                powerAnim: 0,
+                coarseFreq: 55.25,
+                fineTune: 0.0,
+                freq: 55.25,
+                afc: false,
+                antAngle: 20,
+                manualMultipath: 0,
+                ghostLevel: 0,
+                hHold: 0,
+                vHold: 0,
+                convergence: 0,
+                brightness: 100,
+                contrast: 108,
+                color: 112,
+                dotCrawl: true,
+                bloom: true,
+                whineLevel: 22,
+                volume: 45,
+                muted: false,
+                extMode: 'off',
+                time: 0,
+                vRoll: 0,
+                snrDb: 0,
+                signalQuality: 0,
+                detune: 99,
+                dominant: null,
+                sstvRow: 0,
+                blockOffset: 0,
+                lastBlockKey: '',
+                currentProgram: null,
+                lockProgress: 0,
+                lockTargetId: null,
+                discovered: loadDiscoveries()
+            };
+
+            // Estado do Transmissor TX-VHF
+            const txState = {
+                isLive: false,
+                source: 'text',
+                mod: 'am_vsb',
+                freq: 98.50,
+                powerW: 40,
+                angle: 180,
+                impedance: 50,
+                harmonicFilter: true,
+                text: 'TX PIRATA // TESTE VHF',
+                mediaType: null,
+                mediaUrl: null
+            };
+
+            function loadDiscoveries() {
+                try {
+                    const raw = localStorage.getItem(LOG_KEY);
+                    const arr = raw ? JSON.parse(raw) : [];
+                    return Array.isArray(arr) ? arr : [];
+                } catch {
+                    return [];
+                }
+            }
+
+            function saveDiscoveries() {
+                try {
+                    localStorage.setItem(LOG_KEY, JSON.stringify(state.discovered));
+                } catch { /* ignore storage errors */ }
+            }
+
+            function applyHardwareInput({ coarse, fine, ant, vol } = {}) {
+                let changedFreq = false;
+                if (typeof coarse === 'number' && !Number.isNaN(coarse)) {
+                    state.extMode = 'off';
+                    state.coarseFreq = Math.max(54, Math.min(216, coarse));
+                    changedFreq = true;
+                }
+                if (typeof fine === 'number' && !Number.isNaN(fine)) {
+                    state.extMode = 'off';
+                    state.fineTune = Math.max(-1, Math.min(1, fine));
+                    changedFreq = true;
+                }
+                if (typeof ant === 'number' && !Number.isNaN(ant)) {
+                    state.antAngle = ((Math.round(ant) % 360) + 360) % 360;
+                }
+                if (typeof vol === 'number' && !Number.isNaN(vol)) {
+                    state.volume = Math.max(0, Math.min(100, Math.round(vol)));
+                    state.muted = false;
+                    showOsdVolume();
+                }
+                syncTunerUi();
+                if (changedFreq) showOsdChannel();
+            }
+            window.applyHardwareInput = applyHardwareInput;
+
+            // =========================================================
+            // PROGRAMAÇÃO PROCEDURAL POR BLOCOS
+            // =========================================================
+            function getBlockIndexAndRemaining() {
+                const nowSec = Math.floor(Date.now() / 1000);
+                const idx = Math.floor(nowSec / BLOCK_DURATION_SEC) + state.blockOffset;
+                const rem = BLOCK_DURATION_SEC - (nowSec % BLOCK_DURATION_SEC);
+                return { idx, rem };
+            }
+
+            function buildProgramForStation(stationId) {
+                const now = new Date();
+                const dayStr = `${now.getFullYear()}-${now.getMonth()+1}-${now.getDate()}`;
+                const { idx } = getBlockIndexAndRemaining();
+                const key = `${dayStr}|${idx}|${stationId}`;
+                const rng = mulberry32(hashString(key));
+                const hour = now.getHours();
+                const mood = hour < 6 ? 'MADRUGADA' : (hour < 12 ? 'MANHÃ' : (hour < 18 ? 'TARDE' : 'NOITE'));
+
+                if (stationId === 'ch2') {
+                    const tpl = pick(rng, ['smpte', 'aviso', 'vinheta', 'comercial']);
+                    const slogans = [
+                        'FITAS VHS QUASRIUM — GRAVE O AMANHÃ!',
+                        'ANTENA PARABÓLICA BANCADA 90',
+                        'DISCOS MAGNÉTICOS 3.5" — 1.44 MB',
+                        'SUA LOJA DE VÁLVULAS & CAPACITORES'
+                    ];
+                    const titles = {
+                        smpte: 'Padrão SMPTE / PAL-M',
+                        aviso: 'Aviso de Manutenção',
+                        vinheta: 'Vinheta de Emissora',
+                        comercial: 'Comercial Retrô'
+                    };
+                    return { key, stationId, tpl, mood, title: titles[tpl], slogan: pick(rng, slogans), accent: pick(rng, ['#facc15', '#38bdf8', '#4ade80', '#f472b6']) };
+                }
+
+                if (stationId === 'ch4') {
+                    const tpl = pick(rng, ['grid', 'crosshatch', 'freqtable', 'clock']);
+                    const titles = {
+                        grid: 'Calibração Geométrica',
+                        crosshatch: 'Padrão Crosshatch',
+                        freqtable: 'Tabela de Bandas VHF',
+                        clock: 'Relógio de Estúdio'
+                    };
+                    return { key, stationId, tpl, mood, title: titles[tpl], color: pick(rng, ['#ef4444', '#22d3ee', '#facc15', '#e5e7eb']) };
+                }
+
+                if (stationId === 'ch7') {
+                    const pages = [
+                        ['MANCHETE: NOVO REPETIDOR', 'VHF EM TESTE NO SETOR 4', 'SINAIS EM 61.80 E 169.90', 'VERIFIQUE A ANTENA!'],
+                        ['BOLETIM TECNICO P100:', 'PROPAGACAO FAVORAVEL HOJE', 'CO-CANAL ATIVO EM 187.25', 'GIRE A ANTENA 180 GRAUS!'],
+                        ['ARQUIVO DA BANCADA:', 'FAX SSTV DETECTADO EM', '118.40 MHz — LINHA A LINHA', 'MANTENHA SNR > 24 dB'],
+                        ['AVISO DA ESTACAO:', 'ESTACAO DE NUMEROS EM', '136.80 MHz / AZIMUTE 145°', 'TRANSMISSAO INTERMITENTE']
+                    ];
+                    const page = pick(rng, pages);
+                    const pageNum = 100 + Math.floor(rng() * 90);
+                    return { key, stationId, tpl: 'teletext', mood, title: `Teletexto P${pageNum}`, pageNum, lines: page };
+                }
+
+                if (stationId === 'ch11') {
+                    const cities = ['SP', 'RJ', 'PR', 'DF', 'MG', 'BA', 'RS', 'AM'];
+                    const states = ['LIMPO', 'SOL', 'NUBL.', 'CHUVA', 'VENTO', 'SECO'];
+                    const rows = [];
+                    for (let i = 0; i < 4; i++) {
+                        const c = cities[(i + Math.floor(rng() * cities.length)) % cities.length];
+                        const t = 14 + Math.floor(rng() * 21);
+                        rows.push([c, `${t}°C ${pick(rng, states)}`]);
+                    }
+                    return { key, stationId, tpl: 'weather', mood, title: `Rede Clima (${mood})`, rows, radarSpeed: 1.2 + rng() * 1.4 };
+                }
+
+                return { key, stationId, tpl: stationId, mood, title: stationId.toUpperCase() };
+            }
+
+            // =========================================================
+            // ELEMENTOS DE CANVAS E DOM
+            // =========================================================
+            const SW = 320, SH = 240;
+            const DW = 640, DH = 480;
+
+            const crtCanvas = document.getElementById('crtCanvas');
+            const dctx = crtCanvas.getContext('2d');
+            const specCanvas = document.getElementById('spectrumCanvas');
+            const spctx = specCanvas.getContext('2d');
+
+            const sigCanvas = document.createElement('canvas');
+            sigCanvas.width = SW; sigCanvas.height = SH;
+            const sctx = sigCanvas.getContext('2d');
+
+            const postCanvas = document.createElement('canvas');
+            postCanvas.width = SW; postCanvas.height = SH;
+            const pctx = postCanvas.getContext('2d');
+
+            const bloomCanvas = document.createElement('canvas');
+            bloomCanvas.width = 80; bloomCanvas.height = 60;
+            const bctx = bloomCanvas.getContext('2d');
+
+            const sstvCanvas = document.createElement('canvas');
+            sstvCanvas.width = SW; sstvCanvas.height = SH;
+            const sstvCtx = sstvCanvas.getContext('2d');
+            sstvCtx.fillStyle = '#030806';
+            sstvCtx.fillRect(0, 0, SW, SH);
+
+            const snowCanvas = document.createElement('canvas');
+            snowCanvas.width = 160; snowCanvas.height = 120;
+            const snowCtx = snowCanvas.getContext('2d');
+            const snowImg = snowCtx.createImageData(160, 120);
+
+            const crtHousing = document.getElementById('crtHousing');
+            const crtGlow = document.getElementById('crtGlow');
+            const powerLed = document.getElementById('powerLed');
+            const powerLabel = document.getElementById('powerLabel');
+            const btnPower = document.getElementById('btnPower');
+            const btnPowerText = document.getElementById('btnPowerText');
+            const btnAfc = document.getElementById('btnAfc');
+            const panelFreqDisplay = document.getElementById('panelFreqDisplay');
+            const panelFineDisplay = document.getElementById('panelFineDisplay');
+            const panelAntDisplay = document.getElementById('panelAntDisplay');
+            const hudSnr = document.getElementById('hudSnr');
+            const hudGhost = document.getElementById('hudGhost');
+            const hudSync = document.getElementById('hudSync');
+            const osdChannel = document.getElementById('osdChannel');
+            const osdChNum = document.getElementById('osdChNum');
+            const osdFreq = document.getElementById('osdFreq');
+            const osdStatus = document.getElementById('osdStatus');
+            const osdVolume = document.getElementById('osdVolume');
+            const osdVolumeNum = document.getElementById('osdVolumeNum');
+            const osdVolumeBar = document.getElementById('osdVolumeBar');
+            const compassNeedle = document.getElementById('compassNeedle');
+
+            const progTitle = document.getElementById('progTitle');
+            const progTimer = document.getElementById('progTimer');
+            const progLockBarWrap = document.getElementById('progLockBarWrap');
+            const progLockBar = document.getElementById('progLockBar');
+            const btnNextBlock = document.getElementById('btnNextBlock');
+            const logCounter = document.getElementById('logCounter');
+            const logGrid = document.getElementById('logGrid');
+            const btnClearLog = document.getElementById('btnClearLog');
+
+            const sliderCoarse = document.getElementById('sliderCoarse');
+            const sliderFine = document.getElementById('sliderFine');
+            const sliderAnt = document.getElementById('sliderAnt');
+            const sliderMultipath = document.getElementById('sliderMultipath');
+            const sliderHHold = document.getElementById('sliderHHold');
+            const sliderVHold = document.getElementById('sliderVHold');
+            const sliderConvergence = document.getElementById('sliderConvergence');
+            const sliderBrightness = document.getElementById('sliderBrightness');
+            const sliderContrast = document.getElementById('sliderContrast');
+            const sliderWhine = document.getElementById('sliderWhine');
+            const chkDotCrawl = document.getElementById('chkDotCrawl');
+            const chkBloom = document.getElementById('chkBloom');
+
+            const valCoarse = document.getElementById('valCoarse');
+            const valFine = document.getElementById('valFine');
+            const valAnt = document.getElementById('valAnt');
+            const valMultipath = document.getElementById('valMultipath');
+            const valHold = document.getElementById('valHold');
+            const valConvergence = document.getElementById('valConvergence');
+            const valBrightness = document.getElementById('valBrightness');
+            const valContrast = document.getElementById('valContrast');
+            const valWhine = document.getElementById('valWhine');
+
+            // Refs TX-VHF
+            const txLed = document.getElementById('txLed');
+            const btnTxOnAir = document.getElementById('btnTxOnAir');
+            const btnTxTuneToRx = document.getElementById('btnTxTuneToRx');
+            const txSourceSelect = document.getElementById('txSourceSelect');
+            const txTextInput = document.getElementById('txTextInput');
+            const txFileWrap = document.getElementById('txFileWrap');
+            const txFileInput = document.getElementById('txFileInput');
+            const txModSelect = document.getElementById('txModSelect');
+            const sliderTxFreq = document.getElementById('sliderTxFreq');
+            const sliderTxPower = document.getElementById('sliderTxPower');
+            const sliderTxAngle = document.getElementById('sliderTxAngle');
+            const sliderTxImpedance = document.getElementById('sliderTxImpedance');
+            const chkTxHarmonicFilter = document.getElementById('chkTxHarmonicFilter');
+            const valTxFreq = document.getElementById('valTxFreq');
+            const valTxPower = document.getElementById('valTxPower');
+            const valTxAngle = document.getElementById('valTxAngle');
+            const valTxImpedance = document.getElementById('valTxImpedance');
+            const txMeterFwd = document.getElementById('txMeterFwd');
+            const txMeterRef = document.getElementById('txMeterRef');
+            const txMeterSwr = document.getElementById('txMeterSwr');
+
+            const extVideo = document.getElementById('extVideo');
+            const extImage = document.getElementById('extImage');
+            const extFileInput = document.getElementById('extFileInput');
+            const extFolderInput = document.getElementById('extFolderInput');
+            const userMediaAudio = document.getElementById('userMediaAudio');
+            const userMediaVideo = document.getElementById('userMediaVideo');
+            const userMediaImage = document.getElementById('userMediaImage');
+            const txMediaVideo = document.getElementById('txMediaVideo');
+            const txMediaImage = document.getElementById('txMediaImage');
+
+            let activeStream = null;
+            let activeUserStationId = null;
+            let userObjectUrls = [];
+            let osdChTimer = null, osdVolTimer = null, osdStTimer = null;
+
+            // =========================================================
+            // ÁUDIO ANALÓGICO (WEB AUDIO API)
+            // =========================================================
+            let audioCtx = null;
+            let masterGain = null, noiseGain = null, hetOsc = null, hetGain = null;
+            let whineOsc = null, whineGain = null, humOsc = null, humGain = null;
+            let progOsc = null, progGain = null;
+
+            function initAudio() {
+                if (audioCtx) {
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+                    return;
+                }
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                audioCtx = new AC();
+
+                masterGain = audioCtx.createGain();
+                masterGain.gain.value = 0;
+                masterGain.connect(audioCtx.destination);
+
+                const buf = audioCtx.createBuffer(1, audioCtx.sampleRate * 2, audioCtx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+                const noiseSrc = audioCtx.createBufferSource();
+                noiseSrc.buffer = buf;
+                noiseSrc.loop = true;
+
+                const nFilter = audioCtx.createBiquadFilter();
+                nFilter.type = 'bandpass';
+                nFilter.frequency.value = 1800;
+                nFilter.Q.value = 0.7;
+
+                noiseGain = audioCtx.createGain();
+                noiseGain.gain.value = 0;
+                noiseSrc.connect(nFilter);
+                nFilter.connect(noiseGain);
+                noiseGain.connect(masterGain);
+                noiseSrc.start();
+
+                hetOsc = audioCtx.createOscillator();
+                hetOsc.type = 'sine';
+                hetOsc.frequency.value = 1200;
+                hetGain = audioCtx.createGain();
+                hetGain.gain.value = 0;
+                hetOsc.connect(hetGain);
+                hetGain.connect(masterGain);
+                hetOsc.start();
+
+                progOsc = audioCtx.createOscillator();
+                progOsc.type = 'sine';
+                progOsc.frequency.value = 440;
+                progGain = audioCtx.createGain();
+                progGain.gain.value = 0;
+                progOsc.connect(progGain);
+                progGain.connect(masterGain);
+                progOsc.start();
+
+                whineOsc = audioCtx.createOscillator();
+                whineOsc.type = 'sine';
+                whineOsc.frequency.value = 15625;
+                whineGain = audioCtx.createGain();
+                whineGain.gain.value = 0;
+                whineOsc.connect(whineGain);
+                whineGain.connect(masterGain);
+                whineOsc.start();
+
+                humOsc = audioCtx.createOscillator();
+                humOsc.type = 'sawtooth';
+                humOsc.frequency.value = 60;
+                humGain = audioCtx.createGain();
+                humGain.gain.value = 0;
+                humOsc.connect(humGain);
+                humGain.connect(masterGain);
+                humOsc.start();
+            }
+
+            function playClick(freq = 280, dur = 0.04) {
+                if (!audioCtx || audioCtx.state !== 'running' || state.muted) return;
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + dur);
+                g.gain.setValueAtTime(0.06 * (state.volume / 100), audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+                osc.connect(g); g.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + dur);
+            }
+
+            function playDiscoveryChime() {
+                if (!audioCtx || audioCtx.state !== 'running' || state.muted) return;
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99].forEach((f, i) => {
+                    const osc = audioCtx.createOscillator();
+                    const g = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.value = f;
+                    g.gain.setValueAtTime(0.08 * (state.volume / 100), now + i * 0.09);
+                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.09 + 0.25);
+                    osc.connect(g); g.connect(audioCtx.destination);
+                    osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.26);
+                });
+            }
+
+            function playPongBlip(freq = 500) {
+                if (!audioCtx || !state.isOn || state.muted || state.volume === 0) return;
+                const osc = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                osc.type = 'square';
+                osc.frequency.value = freq;
+                g.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.07);
+                osc.connect(g); g.connect(masterGain);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.07);
+            }
+
+            function updateAudio() {
+                if (!audioCtx || !masterGain) return;
+                const now = audioCtx.currentTime;
+
+                if (!state.isOn) {
+                    masterGain.gain.setTargetAtTime(0, now, 0.015);
+                    noiseGain.gain.setTargetAtTime(0, now, 0.015);
+                    hetGain.gain.setTargetAtTime(0, now, 0.015);
+                    progGain.gain.setTargetAtTime(0, now, 0.015);
+                    whineGain.gain.setTargetAtTime(0, now, 0.015);
+                    humGain.gain.setTargetAtTime(0, now, 0.015);
+                    return;
+                }
+
+                const vol = !state.muted ? (state.volume / 100) * 0.42 : 0;
+                masterGain.gain.setTargetAtTime(vol, now, 0.04);
+
+                const q = state.extMode !== 'off' ? 1 : state.signalQuality;
+                noiseGain.gain.setTargetAtTime(Math.max(0.01, (1 - q) * 0.32), now, 0.04);
+
+                const w = state.whineLevel / 100;
+                whineGain.gain.setTargetAtTime(w * 0.028, now, 0.08);
+                humGain.gain.setTargetAtTime(w * 0.035 + (state.detune > 0.25 && state.detune < 3.0 ? 0.025 : 0), now, 0.08);
+
+                if (state.extMode === 'off' && state.dominant && state.detune > 0.03 && state.detune < 3.2) {
+                    const beatFreq = Math.min(2600, state.detune * 920);
+                    hetOsc.frequency.setTargetAtTime(beatFreq, now, 0.03);
+                    const beatAmp = (1 - Math.abs(state.detune - 0.9) / 2.6) * 0.09 * Math.max(0.2, q);
+                    hetGain.gain.setTargetAtTime(Math.max(0, beatAmp), now, 0.04);
+                } else {
+                    hetGain.gain.setTargetAtTime(0, now, 0.04);
+                }
+
+                if (state.extMode === 'off' && state.dominant && q > 0.28) {
+                    const id = state.dominant.id;
+                    if (id === 'ch2') {
+                        progOsc.type = 'sine';
+                        progOsc.frequency.setTargetAtTime(1000, now, 0.04);
+                        progGain.gain.setTargetAtTime(0.035 * q, now, 0.05);
+                    } else if (id === 'tx_user' || id === 'tx_harmonic') {
+                        if (txState.source === 'tone') {
+                            progOsc.type = 'sine';
+                            progOsc.frequency.setTargetAtTime(1000, now, 0.02);
+                            progGain.gain.setTargetAtTime(0.05 * q, now, 0.03);
+                        } else if (txState.mod === 'cw') {
+                            const on = Math.sin(state.time * 12) > 0.1;
+                            progOsc.type = 'sine';
+                            progOsc.frequency.setTargetAtTime(760, now, 0.01);
+                            progGain.gain.setTargetAtTime(on ? 0.055 * q : 0, now, 0.01);
+                        } else if (txState.mod === 'fsk') {
+                            const bit = Math.sin(state.time * 24) > 0;
+                            progOsc.type = 'square';
+                            progOsc.frequency.setTargetAtTime(bit ? 2125 : 2295, now, 0.01);
+                            progGain.gain.setTargetAtTime(0.03 * q, now, 0.01);
+                        } else {
+                            progGain.gain.setTargetAtTime(0, now, 0.04);
+                        }
+                    } else if (id === 'beacon') {
+                        const pattern = '10101101001101010100101010';
+                        const idx = Math.floor(state.time * 4.2) % pattern.length;
+                        const on = pattern[idx] === '1';
+                        progOsc.type = 'sine';
+                        progOsc.frequency.setTargetAtTime(780, now, 0.01);
+                        progGain.gain.setTargetAtTime(on ? 0.065 * q : 0, now, 0.012);
+                    } else if (id === 'carrier') {
+                        progOsc.type = 'sine';
+                        progOsc.frequency.setTargetAtTime(880, now, 0.04);
+                        progGain.gain.setTargetAtTime(0.065 * q, now, 0.05);
+                    } else if (id === 'data_fsk') {
+                        const bit = Math.sin(state.time * 28) > 0;
+                        progOsc.type = 'square';
+                        progOsc.frequency.setTargetAtTime(bit ? 2125 : 2295, now, 0.008);
+                        progGain.gain.setTargetAtTime(0.032 * q, now, 0.01);
+                    } else if (id === 'pirate') {
+                        const notes = [1, 1.189, 1.335, 1.498, 1.335, 1.189];
+                        const step = Math.floor(state.time * 3.2) % notes.length;
+                        progOsc.type = 'triangle';
+                        progOsc.frequency.setTargetAtTime(220 * notes[step], now, 0.03);
+                        progGain.gain.setTargetAtTime(0.065 * q, now, 0.04);
+                    } else if (id === 'sstv') {
+                        progOsc.type = 'sine';
+                        progOsc.frequency.setTargetAtTime(1500 + Math.sin(state.time * 18) * 650, now, 0.02);
+                        progGain.gain.setTargetAtTime(0.048 * q, now, 0.04);
+                    } else if (id === 'numbers') {
+                        const beep = Math.sin(state.time * 4.5) > 0.2;
+                        progOsc.type = 'triangle';
+                        progOsc.frequency.setTargetAtTime(520 + (Math.floor(state.time * 2) % 5) * 95, now, 0.02);
+                        progGain.gain.setTargetAtTime(beep ? 0.055 * q : 0, now, 0.02);
+                    } else if (id === 'pager') {
+                        const burst = (Math.floor(state.time * 6) % 7) < 2;
+                        progOsc.type = 'square';
+                        progOsc.frequency.setTargetAtTime(1200 + (Math.floor(state.time * 30) % 2) * 512, now, 0.005);
+                        progGain.gain.setTargetAtTime(burst ? 0.028 * q : 0, now, 0.01);
+                    } else if (id === 'ch9') {
+                        progOsc.type = 'triangle';
+                        progOsc.frequency.setTargetAtTime(190 + Math.sin(state.time * 1.4) * 55, now, 0.04);
+                        progGain.gain.setTargetAtTime(0.05 * q, now, 0.05);
+                    } else {
+                        progGain.gain.setTargetAtTime(0, now, 0.05);
+                    }
+                } else {
+                    progGain.gain.setTargetAtTime(0, now, 0.05);
+                }
+            }
+
+            // =========================================================
+            // MOTOR DO TRANSMISSOR (TX-VHF)
+            // =========================================================
+            function syncTxStation() {
+                // Remove instâncias anteriores do TX
+                for (let i = STATIONS.length - 1; i >= 0; i--) {
+                    if (STATIONS[i].id === 'tx_user' || STATIONS[i].id === 'tx_harmonic') {
+                        STATIONS.splice(i, 1);
+                    }
+                }
+
+                // Cálculo de SWR baseado no casamento com 50 Ohms
+                const z = txState.impedance;
+                const swr = z >= 50 ? z / 50 : 50 / z;
+                const gamma = (swr - 1) / (swr + 1);
+                const refRatio = gamma * gamma;
+                const fwdW = txState.isLive ? txState.powerW : 0;
+                const refW = txState.isLive ? txState.powerW * refRatio : 0;
+                const effectiveW = Math.max(0, fwdW - refW);
+
+                txMeterFwd.textContent = `${fwdW.toFixed(0)} W`;
+                txMeterRef.textContent = `${refW.toFixed(1)} W`;
+                txMeterSwr.textContent = `${swr.toFixed(1)}:1`;
+                txMeterSwr.className = swr > 2.5 ? 'text-rose-400' : (swr > 1.6 ? 'text-amber-400' : 'text-cyan-400');
+
+                if (!txState.isLive) return;
+
+                const bwMap = { am_vsb: 3.0, fm: 1.8, fsk: 1.4, cw: 1.0 };
+                const normPower = Math.max(0.25, Math.min(1.0, effectiveW / 80));
+
+                STATIONS.push({
+                    id: 'tx_user',
+                    label: 'TX-LOCAL ON AIR',
+                    category: txState.mod.toUpperCase(),
+                    freq: txState.freq,
+                    bw: bwMap[txState.mod] || 2.4,
+                    power: normPower,
+                    angle: txState.angle,
+                    fading: 0.02,
+                    secret: false,
+                    hasSchedule: false,
+                    ambient: 'rgba(239,68,68,0.18)'
+                });
+
+                // Se filtro passa-faixa estiver desligado, vaza harmônico em 2f
+                const harmFreq = txState.freq * 2;
+                if (!txState.harmonicFilter && harmFreq >= 54 && harmFreq <= 216) {
+                    STATIONS.push({
+                        id: 'tx_harmonic',
+                        label: 'TX HARM (2f)',
+                        category: 'ESPÚRIO RF',
+                        freq: harmFreq,
+                        bw: 1.8,
+                        power: normPower * 0.45,
+                        angle: txState.angle,
+                        fading: 0.08,
+                        secret: false,
+                        hasSchedule: false,
+                        ambient: 'rgba(251,146,60,0.14)'
+                    });
+                }
+            }
+
+            // =========================================================
+            // MOTOR DE RF, ANTENA DIRECIONAL & DESCOBERTA
+            // =========================================================
+            function angleDiffDeg(a, b) {
+                let d = Math.abs(a - b) % 360;
+                return d > 180 ? 360 - d : d;
+            }
+
+            function stationStrength(st, freq) {
+                const diff = Math.abs(freq - st.freq);
+                if (diff > st.bw) return 0;
+                let spectral = Math.max(0, 1 - diff / st.bw);
+                spectral = spectral * spectral * (3 - 2 * spectral);
+                const ad = angleDiffDeg(state.antAngle, st.angle);
+                const dirGain = 0.22 + 0.78 * Math.pow(Math.cos((ad * Math.PI) / 180) * 0.5 + 0.5, 1.8);
+                const fade = 1 - st.fading * (0.5 + 0.5 * Math.sin(state.time * 0.45 + st.freq));
+                return st.power * spectral * dirGain * fade;
+            }
+
+            function evaluateTuner(dt) {
+                state.freq = Math.max(54.0, Math.min(216.0, state.coarseFreq + state.fineTune));
+
+                if (state.extMode !== 'off') {
+                    state.signalQuality = 1;
+                    state.snrDb = 48;
+                    state.detune = 0;
+                    state.ghostLevel = state.manualMultipath;
+                    state.dominant = null;
+                    progLockBarWrap.classList.add('hidden');
+                    progLockBarWrap.classList.remove('flex');
+                    return;
+                }
+
+                let best = null, bestStr = 0, totalInt = 0;
+                for (const st of STATIONS) {
+                    const s = stationStrength(st, state.freq);
+                    if (s > bestStr) {
+                        totalInt += bestStr;
+                        bestStr = s;
+                        best = st;
+                    } else {
+                        totalInt += s;
+                    }
+                }
+
+                if (state.afc && best && Math.abs(state.freq - best.freq) < 1.1) {
+                    state.coarseFreq += (best.freq - state.freq) * 0.08;
+                    state.fineTune *= 0.92;
+                    sliderCoarse.value = state.coarseFreq.toFixed(2);
+                    sliderFine.value = state.fineTune.toFixed(2);
+                }
+
+                state.dominant = best;
+                state.detune = best ? Math.abs(state.freq - best.freq) : 99;
+
+                const antGhost = best ? (angleDiffDeg(state.antAngle, best.angle) / 180) * 65 : 0;
+                state.ghostLevel = Math.min(100, Math.round(antGhost + state.manualMultipath));
+
+                const coChannelPenalty = totalInt * 0.48;
+                state.signalQuality = Math.max(0, Math.min(1, bestStr - coChannelPenalty * 0.35));
+                state.snrDb = Math.round(4 + state.signalQuality * 40);
+
+                const { idx, rem } = getBlockIndexAndRemaining();
+                if (best && state.signalQuality > 0.25) {
+                    if (best.hasSchedule) {
+                        const mm = String(Math.floor(rem / 60)).padStart(2, '0');
+                        const ss = String(rem % 60).padStart(2, '0');
+                        progTimer.textContent = `${mm}:${ss}`;
+                        btnNextBlock.classList.remove('opacity-40');
+                        const blockKey = `${idx}|${best.id}`;
+                        if (state.lastBlockKey !== blockKey) {
+                            state.lastBlockKey = blockKey;
+                            state.currentProgram = buildProgramForStation(best.id);
+                        }
+                        progTitle.textContent = `${best.label} • ${state.currentProgram.title}`;
+                    } else {
+                        progTimer.textContent = 'CONT.';
+                        btnNextBlock.classList.add('opacity-40');
+                        state.currentProgram = null;
+                        progTitle.textContent = best.secret && !state.discovered.includes(best.id)
+                            ? 'Sinal não identificado'
+                            : `${best.label} • ${best.category}`;
+                    }
+                } else {
+                    progTimer.textContent = '--:--';
+                    progTitle.textContent = 'Buscando portadora...';
+                }
+
+                if (best && best.secret && state.signalQuality >= 0.72 && !state.discovered.includes(best.id)) {
+                    if (state.lockTargetId !== best.id) {
+                        state.lockTargetId = best.id;
+                        state.lockProgress = 0;
+                    }
+                    state.lockProgress += dt;
+                    const pct = Math.min(100, (state.lockProgress / 1.5) * 100);
+                    progLockBarWrap.classList.remove('hidden');
+                    progLockBarWrap.classList.add('flex');
+                    progLockBar.style.width = `${pct}%`;
+
+                    if (state.lockProgress >= 1.5) {
+                        state.discovered.push(best.id);
+                        saveDiscoveries();
+                        renderLogbook();
+                        playDiscoveryChime();
+                        showOsdStatus('NOVO SINAL REGISTRADO!');
+                        state.lockProgress = 0;
+                        state.lockTargetId = null;
+                        progLockBarWrap.classList.add('hidden');
+                        progLockBarWrap.classList.remove('flex');
+                    }
+                } else {
+                    state.lockProgress = 0;
+                    state.lockTargetId = null;
+                    progLockBarWrap.classList.add('hidden');
+                    progLockBarWrap.classList.remove('flex');
+                }
+            }
+
+            // =========================================================
+            // LOGBOOK DE DESCOBERTAS
+            // =========================================================
+            function getSecretStations() {
+                return STATIONS.filter(s => s.secret);
+            }
+
+            function renderLogbook() {
+                const secrets = getSecretStations();
+                const foundCount = secrets.filter(s => state.discovered.includes(s.id)).length;
+                logCounter.textContent = `${foundCount} / ${secrets.length} descobertos`;
+                logGrid.innerHTML = '';
+
+                secrets.forEach(st => {
+                    const found = state.discovered.includes(st.id);
+                    const card = document.createElement('div');
+                    if (found) {
+                        card.className = 'bg-black/60 border border-emerald-500/40 rounded-xl p-2.5 flex items-center justify-between gap-2';
+                        card.innerHTML = `
+                            <div class="min-w-0">
+                                <div class="font-osd text-base text-emerald-300 leading-tight truncate">${st.label}</div>
+                                <div class="text-[10px] text-zinc-400">${st.freq.toFixed(2)} MHz • ${st.angle}°</div>
+                                <div class="text-[9px] uppercase tracking-wider text-amber-400/90 mt-0.5">${st.category}</div>
+                                ${st.linkNote ? `<div class="text-[9px] text-cyan-300/80 mt-0.5 leading-tight">${st.linkNote}</div>` : ''}
+                            </div>
+                            <button class="tv-btn rounded px-2 py-1 text-[10px] font-semibold text-cyan-300 shrink-0 cursor-pointer">Ir</button>
+                        `;
+                        card.querySelector('button').addEventListener('click', () => {
+                            initAudio();
+                            if (!state.isOn) togglePower();
+                            applyHardwareInput({ coarse: st.freq, fine: 0, ant: st.angle });
+                        });
+                    } else {
+                        card.className = 'bg-black/30 border border-zinc-800/80 rounded-xl p-2.5 flex items-center justify-between gap-2 opacity-65';
+                        card.innerHTML = `
+                            <div class="min-w-0">
+                                <div class="font-osd text-base text-zinc-500 leading-tight">??? MHz</div>
+                                <div class="text-[10px] text-zinc-600">[Não catalogado]</div>
+                            </div>
+                            <span class="text-[10px] font-osd text-zinc-700">---°</span>
+                        `;
+                    }
+                    logGrid.appendChild(card);
+                });
+            }
+
+            btnClearLog.addEventListener('click', () => {
+                state.discovered = [];
+                saveDiscoveries();
+                renderLogbook();
+                showOsdStatus('LOG LIMPO');
+            });
+
+            // =========================================================
+            // GRÁFICO DE ESPECTRO AO VIVO
+            // =========================================================
+            function drawSpectrum() {
+                const w = specCanvas.width, h = specCanvas.height;
+                spctx.fillStyle = '#05080b';
+                spctx.fillRect(0, 0, w, h);
+
+                spctx.strokeStyle = 'rgba(74, 222, 128, 0.12)';
+                spctx.lineWidth = 1;
+                for (let x = 0; x < w; x += 60) {
+                    spctx.beginPath(); spctx.moveTo(x, 0); spctx.lineTo(x, h); spctx.stroke();
+                }
+
+                spctx.strokeStyle = 'rgba(56, 189, 248, 0.32)';
+                spctx.lineWidth = 1.1;
+                SIGNAL_LINKS.forEach(([idA, idB]) => {
+                    if (state.discovered.includes(idA) && state.discovered.includes(idB)) {
+                        const sA = STATIONS.find(s => s.id === idA);
+                        const sB = STATIONS.find(s => s.id === idB);
+                        if (!sA || !sB) return;
+                        const x1 = ((sA.freq - 54) / (216 - 54)) * w;
+                        const x2 = ((sB.freq - 54) / (216 - 54)) * w;
+                        const midX = (x1 + x2) / 2;
+                        const arcH = Math.max(8, Math.min(h - 6, Math.abs(x2 - x1) * 0.22));
+                        spctx.beginPath();
+                        spctx.moveTo(x1, h - 4);
+                        spctx.quadraticCurveTo(midX, h - 4 - arcH, x2, h - 4);
+                        spctx.stroke();
+                    }
+                });
+
+                spctx.strokeStyle = '#4ade80';
+                spctx.lineWidth = 1.6;
+                spctx.beginPath();
+                for (let x = 0; x < w; x++) {
+                    const f = 54 + (x / w) * (216 - 54);
+                    let e = 0.08 + Math.random() * 0.08;
+                    for (const st of STATIONS) e = Math.max(e, stationStrength(st, f));
+                    const y = h - 4 - e * (h - 10);
+                    if (x === 0) spctx.moveTo(x, y); else spctx.lineTo(x, y);
+                }
+                spctx.stroke();
+
+                // Marcador vermelho discreto do TX quando estiver ON AIR
+                if (txState.isLive) {
+                    const txX = ((txState.freq - 54) / (216 - 54)) * w;
+                    spctx.strokeStyle = 'rgba(239, 68, 68, 0.85)';
+                    spctx.lineWidth = 1.8;
+                    spctx.beginPath(); spctx.moveTo(txX, 0); spctx.lineTo(txX, h); spctx.stroke();
+                }
+
+                const cx = ((state.freq - 54) / (216 - 54)) * w;
+                spctx.strokeStyle = '#f59e0b';
+                spctx.lineWidth = 2;
+                spctx.beginPath(); spctx.moveTo(cx, 0); spctx.lineTo(cx, h); spctx.stroke();
+            }
+
+            specCanvas.addEventListener('click', (e) => {
+                initAudio();
+                const rect = specCanvas.getBoundingClientRect();
+                const ratio = (e.clientX - rect.left) / rect.width;
+                applyHardwareInput({ coarse: 54 + ratio * (216 - 54), fine: 0 });
+            });
+
+            // =========================================================
+            // RENDERIZADORES DOS CANAIS & SINAIS
+            // =========================================================
+            const pong = { bx: 160, by: 120, vx: 2.3, vy: 1.7, ly: 96, ry: 96, ph: 44, pw: 6, sl: 0, sr: 0, up: false, down: false };
+
+            function drawTxUser(isHarmonic = false) {
+                if (txState.source === 'file' && txState.mediaType === 'video' && txMediaVideo.readyState >= 2) {
+                    sctx.drawImage(txMediaVideo, 0, 0, SW, SH);
+                } else if (txState.source === 'file' && txState.mediaType === 'image' && txMediaImage.complete && txMediaImage.naturalWidth > 0) {
+                    sctx.drawImage(txMediaImage, 0, 0, SW, SH);
+                } else if (txState.source === 'tone') {
+                    drawCh2();
+                } else {
+                    sctx.fillStyle = '#180508'; sctx.fillRect(0, 0, SW, SH);
+                    sctx.strokeStyle = '#ef4444'; sctx.lineWidth = 2;
+                    sctx.strokeRect(14, 14, SW - 28, SH - 28);
+                    sctx.fillStyle = '#fca5a5'; sctx.font = '18px VT323, monospace'; sctx.textAlign = 'center';
+                    sctx.fillText(isHarmonic ? 'ESPURIO HARMONICO (2f)' : 'TX-VHF // ON AIR', SW / 2, 52);
+                    sctx.fillStyle = '#fff'; sctx.font = '24px VT323, monospace';
+                    sctx.fillText(txState.text || 'TESTE DE TRANSMISSAO', SW / 2, 124);
+                    sctx.fillStyle = '#fbbf24'; sctx.font = '14px VT323, monospace';
+                    sctx.fillText(`${txState.freq.toFixed(2)} MHz • ${txState.mod.toUpperCase()} • ${txState.powerW}W`, SW / 2, 192);
+                }
+
+                if (isHarmonic) {
+                    sctx.fillStyle = 'rgba(0,0,0,0.45)';
+                    sctx.fillRect(0, 0, SW, SH);
+                }
+            }
+
+            function drawCh2() {
+                const p = state.currentProgram || { tpl: 'smpte', slogan: 'TV QUASRIUM', accent: '#facc15' };
+                if (p.tpl === 'aviso') {
+                    sctx.fillStyle = '#0c1a2e'; sctx.fillRect(0, 0, SW, SH);
+                    sctx.strokeStyle = p.accent; sctx.lineWidth = 3; sctx.strokeRect(18, 18, SW - 36, SH - 36);
+                    sctx.fillStyle = p.accent; sctx.font = '28px VT323, monospace'; sctx.textAlign = 'center';
+                    sctx.fillText('AVISO TECNICO', SW / 2, 74);
+                    sctx.fillStyle = '#e5e7eb'; sctx.font = '18px VT323, monospace';
+                    sctx.fillText('REDE VHF EM MANUTENCAO', SW / 2, 118);
+                    sctx.fillText('RETORNO NO PROXIMO BLOCO', SW / 2, 144);
+                    sctx.fillStyle = '#94a3b8'; sctx.font = '14px VT323, monospace';
+                    sctx.fillText(`FAIXA: ${p.mood || 'AO VIVO'}`, SW / 2, 192);
+                    return;
+                }
+                if (p.tpl === 'vinheta') {
+                    const bg = sctx.createRadialGradient(SW / 2, SH / 2, 12, SW / 2, SH / 2, 180);
+                    bg.addColorStop(0, '#1e3a8a'); bg.addColorStop(1, '#020617');
+                    sctx.fillStyle = bg; sctx.fillRect(0, 0, SW, SH);
+                    sctx.save(); sctx.translate(SW / 2, SH / 2); sctx.rotate(Math.sin(state.time) * 0.12);
+                    sctx.strokeStyle = p.accent; sctx.lineWidth = 3; sctx.strokeRect(-92, -36, 184, 72);
+                    sctx.fillStyle = '#fff'; sctx.font = '32px VT323, monospace'; sctx.textAlign = 'center';
+                    sctx.fillText('REDE CH 02', 0, 8);
+                    sctx.restore();
+                    return;
+                }
+                if (p.tpl === 'comercial') {
+                    sctx.fillStyle = '#1f1024'; sctx.fillRect(0, 0, SW, SH);
+                    sctx.fillStyle = p.accent; sctx.fillRect(0, 0, SW, 32);
+                    sctx.fillStyle = '#000'; sctx.font = '20px VT323, monospace'; sctx.textAlign = 'center';
+                    sctx.fillText('INTERVALO COMERCIAL', SW / 2, 22);
+                    sctx.fillStyle = '#f8fafc'; sctx.font = '18px VT323, monospace';
+                    sctx.fillText(p.slogan, SW / 2, 118);
+                    sctx.fillStyle = '#fbbf24'; sctx.font = '22px VT323, monospace';
+                    if (Math.sin(state.time * 6) > 0) sctx.fillText('LIGUE JA: 0800-CRT-1992', SW / 2, 168);
+                    return;
+                }
+                const top = ['#c0c0c0', '#c0c000', '#00c0c0', '#00c000', '#c000c0', '#c00000', '#0000c0'];
+                const bw = SW / 7;
+                for (let i = 0; i < 7; i++) { sctx.fillStyle = top[i]; sctx.fillRect(i * bw, 0, bw + 1, SH * 0.68); }
+                const mid = ['#0000c0', '#121212', '#c000c0', '#121212', '#00c0c0', '#121212', '#c0c0c0'];
+                for (let i = 0; i < 7; i++) { sctx.fillStyle = mid[i]; sctx.fillRect(i * bw, SH * 0.68, bw + 1, SH * 0.08); }
+                sctx.fillStyle = '#00214c'; sctx.fillRect(0, SH * 0.76, SW * 0.25, SH * 0.24);
+                sctx.fillStyle = '#ffffff'; sctx.fillRect(SW * 0.25, SH * 0.76, SW * 0.25, SH * 0.24);
+                sctx.fillStyle = '#111111'; sctx.fillRect(SW * 0.5, SH * 0.76, SW * 0.5, SH * 0.24);
+                const now = new Date();
+                const clock = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+                sctx.fillStyle = 'rgba(0,0,0,0.82)'; sctx.fillRect(78, 86, 164, 52);
+                sctx.strokeStyle = '#fff'; sctx.strokeRect(78, 86, 164, 52);
+                sctx.fillStyle = '#fff'; sctx.font = '28px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText(clock, SW / 2, 118);
+                sctx.font = '12px VT323, monospace'; sctx.fillStyle = '#facc15';
+                sctx.fillText('PAL-M • 1000Hz TEST', SW / 2, 132);
+            }
+
+            function drawCh4() {
+                const p = state.currentProgram || { tpl: 'grid', color: '#ef4444' };
+                sctx.fillStyle = '#050505'; sctx.fillRect(0, 0, SW, SH);
+                if (p.tpl === 'freqtable') {
+                    sctx.fillStyle = '#22d3ee'; sctx.font = '18px VT323, monospace'; sctx.textAlign = 'left';
+                    sctx.fillText('TABELA VHF PADRAO', 20, 28);
+                    sctx.fillStyle = '#e5e7eb'; sctx.font = '15px VT323, monospace';
+                    ['CH 02 ...  55.25 MHz', 'CH 04 ...  67.25 MHz', 'CH 05 ...  77.25 MHz', 'CH 07 ... 175.25 MHz', 'CH 09 ... 187.25 MHz', 'CH 11 ... 199.25 MHz'].forEach((l, i) => {
+                        sctx.fillText(l, 24, 64 + i * 24);
+                    });
+                    return;
+                }
+                if (p.tpl === 'clock') {
+                    const cx = SW / 2, cy = SH / 2, r = 78;
+                    sctx.strokeStyle = '#e5e7eb'; sctx.lineWidth = 2;
+                    sctx.beginPath(); sctx.arc(cx, cy, r, 0, Math.PI * 2); sctx.stroke();
+                    const now = new Date();
+                    const sA = (now.getSeconds() / 60) * Math.PI * 2 - Math.PI / 2;
+                    const mA = (now.getMinutes() / 60) * Math.PI * 2 - Math.PI / 2;
+                    const hA = ((now.getHours() % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+                    sctx.strokeStyle = '#fff'; sctx.lineWidth = 3;
+                    sctx.beginPath(); sctx.moveTo(cx, cy); sctx.lineTo(cx + Math.cos(hA) * 42, cy + Math.sin(hA) * 42); sctx.stroke();
+                    sctx.beginPath(); sctx.moveTo(cx, cy); sctx.lineTo(cx + Math.cos(mA) * 60, cy + Math.sin(mA) * 60); sctx.stroke();
+                    sctx.strokeStyle = p.color; sctx.lineWidth = 1.5;
+                    sctx.beginPath(); sctx.moveTo(cx, cy); sctx.lineTo(cx + Math.cos(sA) * 68, cy + Math.sin(sA) * 68); sctx.stroke();
+                    return;
+                }
+                sctx.strokeStyle = p.tpl === 'crosshatch' ? '#94a3b8' : '#e5e7eb';
+                sctx.lineWidth = 1;
+                const stepX = p.tpl === 'crosshatch' ? 20 : 28;
+                const stepY = p.tpl === 'crosshatch' ? 20 : 26;
+                for (let x = 20; x < SW; x += stepX) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, SH); sctx.stroke(); }
+                for (let y = 16; y < SH; y += stepY) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(SW, y); sctx.stroke(); }
+                sctx.strokeStyle = '#fff'; sctx.beginPath(); sctx.arc(SW / 2, SH / 2, 82, 0, Math.PI * 2); sctx.stroke();
+                sctx.strokeStyle = p.color;
+                sctx.beginPath(); sctx.moveTo(SW / 2 - 20, SH / 2); sctx.lineTo(SW / 2 + 20, SH / 2);
+                sctx.moveTo(SW / 2, SH / 2 - 20); sctx.lineTo(SW / 2, SH / 2 + 20); sctx.stroke();
+            }
+
+            function drawCh5() {
+                sctx.fillStyle = 'rgba(0,0,0,0.45)'; sctx.fillRect(0, 0, SW, SH);
+                sctx.fillStyle = 'rgba(255,255,255,0.45)';
+                for (let y = 6; y < SH; y += 16) sctx.fillRect(SW / 2 - 1, y, 2, 8);
+                if (pong.up) pong.ly -= 3.5; else if (pong.down) pong.ly += 3.5; else pong.ly += ((pong.by - pong.ph / 2) - pong.ly) * 0.08;
+                pong.ly = Math.max(0, Math.min(SH - pong.ph, pong.ly));
+                pong.ry += ((pong.by - pong.ph / 2) - pong.ry) * 0.095;
+                pong.ry = Math.max(0, Math.min(SH - pong.ph, pong.ry));
+                pong.bx += pong.vx; pong.by += pong.vy;
+                if (pong.by < 4 || pong.by > SH - 4) { pong.vy *= -1; playPongBlip(380); }
+                if (pong.bx < 18 && pong.bx > 10 && pong.by > pong.ly && pong.by < pong.ly + pong.ph) { pong.vx = Math.abs(pong.vx); playPongBlip(560); }
+                if (pong.bx > SW - 18 && pong.bx < SW - 10 && pong.by > pong.ry && pong.by < pong.ry + pong.ph) { pong.vx = -Math.abs(pong.vx); playPongBlip(490); }
+                if (pong.bx < 0) { pong.sr++; pong.bx = SW / 2; pong.by = SH / 2; pong.vx = 2.3; }
+                if (pong.bx > SW) { pong.sl++; pong.bx = SW / 2; pong.by = SH / 2; pong.vx = -2.3; }
+                sctx.fillStyle = '#fff';
+                sctx.fillRect(12, pong.ly, pong.pw, pong.ph);
+                sctx.fillRect(SW - 18, pong.ry, pong.pw, pong.ph);
+                sctx.fillRect(pong.bx - 3.5, pong.by - 3.5, 7, 7);
+                sctx.font = '32px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText(pong.sl, SW / 2 - 42, 32); sctx.fillText(pong.sr, SW / 2 + 42, 32);
+            }
+
+            function drawCh7() {
+                const p = state.currentProgram || { pageNum: 100, lines: ['TELETEXTO P100', 'MONITORANDO VHF...'] };
+                sctx.fillStyle = '#031208'; sctx.fillRect(0, 0, SW, SH);
+                sctx.fillStyle = '#4ade80'; sctx.font = '14px VT323, monospace'; sctx.textAlign = 'left';
+                const lines = [
+                    `TELETEXTO P${p.pageNum} // 175.25 MHz`,
+                    '-------------------------------',
+                    ...(p.lines || []),
+                    '-------------------------------',
+                    `SNR: ${state.snrDb} dB  GHOST: ${state.ghostLevel}%`,
+                    `ANTENA: ${state.antAngle} GRAUS  LOG: ${state.discovered.length}/${SECRET_STATIONS.length}`,
+                    '> MONITORANDO ESPECTRO... _'
+                ];
+                lines.forEach((t, i) => sctx.fillText(t, 16, 26 + i * 21));
+            }
+
+            function drawCh9() {
+                const p = state.currentProgram || { a: 3, b: 4, phase: 0, color: '#22d3ee' };
+                sctx.fillStyle = 'rgba(2,14,18,0.34)'; sctx.fillRect(0, 0, SW, SH);
+                sctx.strokeStyle = 'rgba(34,211,238,0.14)';
+                for (let x = 0; x <= SW; x += 20) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, SH); sctx.stroke(); }
+                for (let y = 0; y <= SH; y += 20) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(SW, y); sctx.stroke(); }
+                sctx.save(); sctx.translate(SW / 2, SH / 2);
+                sctx.strokeStyle = p.color; sctx.lineWidth = 1.9;
+                sctx.beginPath();
+                for (let t = 0; t <= Math.PI * 2 + 0.05; t += 0.04) {
+                    const x = Math.sin(p.a * t + state.time * 1.4 + p.phase) * 95;
+                    const y = Math.sin(p.b * t) * 70;
+                    if (t === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
+                }
+                sctx.stroke(); sctx.restore();
+            }
+
+            function drawCh11() {
+                const p = state.currentProgram || { rows: [['SP', '24°C LIMPO']], radarSpeed: 1.8 };
+                const bg = sctx.createLinearGradient(0, 0, 0, SH);
+                bg.addColorStop(0, '#1e1b4b'); bg.addColorStop(1, '#090920');
+                sctx.fillStyle = bg; sctx.fillRect(0, 0, SW, SH);
+                sctx.fillStyle = '#facc15'; sctx.font = '20px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText('REDE CLIMA • RADAR VHF', SW / 2, 26);
+                const cx = 92, cy = 122, r = 56;
+                sctx.strokeStyle = '#38bdf8'; sctx.lineWidth = 1.5;
+                sctx.beginPath(); sctx.arc(cx, cy, r, 0, Math.PI * 2); sctx.stroke();
+                const ang = state.time * (p.radarSpeed || 1.8);
+                sctx.strokeStyle = '#4ade80';
+                sctx.beginPath(); sctx.moveTo(cx, cy); sctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); sctx.stroke();
+                sctx.textAlign = 'left'; sctx.font = '15px VT323, monospace';
+                (p.rows || []).forEach((c, i) => {
+                    sctx.fillStyle = '#e5e7eb'; sctx.fillText(c[0], 178, 86 + i * 24);
+                    sctx.fillStyle = '#38bdf8'; sctx.fillText(c[1], 210, 86 + i * 24);
+                });
+            }
+
+            function drawBeacon() {
+                sctx.fillStyle = '#031018'; sctx.fillRect(0, 0, SW, SH);
+                const cx = SW / 2, cy = 112, r = 60;
+                sctx.strokeStyle = 'rgba(56,189,248,0.45)'; sctx.lineWidth = 1.5;
+                sctx.beginPath(); sctx.arc(cx, cy, r, 0, Math.PI * 2); sctx.stroke();
+                const ang = state.time * 1.1;
+                sctx.strokeStyle = '#38bdf8'; sctx.beginPath(); sctx.moveTo(cx, cy);
+                sctx.lineTo(cx + Math.cos(ang) * r, cy + Math.sin(ang) * r); sctx.stroke();
+                const pattern = '10101101001101010100101010';
+                if (pattern[Math.floor(state.time * 4.2) % pattern.length] === '1') {
+                    sctx.fillStyle = '#7dd3fc';
+                    sctx.beginPath(); sctx.arc(cx, cy, 8, 0, Math.PI * 2); sctx.fill();
+                }
+                sctx.fillStyle = '#38bdf8'; sctx.font = '18px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText('BEACON MORSE // 61.80 MHz', SW / 2, 28);
+                sctx.fillStyle = '#bae6fd'; sctx.font = '15px VT323, monospace';
+                sctx.fillText('CQ VHF 143  ->  143.15 @ 85°', SW / 2, 210);
+            }
+
+            function drawDataFsk() {
+                sctx.fillStyle = '#02120a'; sctx.fillRect(0, 0, SW, SH);
+                sctx.fillStyle = '#10b981'; sctx.font = '14px VT323, monospace'; sctx.textAlign = 'left';
+                sctx.fillText('RX RTTY/FSK 2125/2295 Hz', 12, 20);
+                for (let i = 0; i < 8; i++) {
+                    const y = 44 + i * 20;
+                    const v = (Math.floor(state.time * 4) + i * 17) % 256;
+                    const hex = v.toString(16).toUpperCase().padStart(2, '0');
+                    const tag = i === 3 ? 'LINK 187.25' : (i === 6 ? 'DEST 208.60' : 'SYNC FRAME');
+                    sctx.fillStyle = i % 2 === 0 ? '#34d399' : '#059669';
+                    sctx.fillText(`0x${hex}A${i}  ${tag}  CRC:OK`, 14, y);
+                }
+            }
+
+            function drawCarrier() {
+                sctx.fillStyle = '#120b02'; sctx.fillRect(0, 0, SW, SH);
+                const pulse = 0.5 + 0.5 * Math.sin(state.time * 4);
+                sctx.fillStyle = '#f59e0b'; sctx.fillRect(0, SH / 2 - 2, SW, 4);
+                sctx.fillStyle = `rgba(251,191,36,${pulse})`; sctx.fillRect(SW / 2 - 4, 0, 8, SH);
+                sctx.font = '16px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText('PORTADORA DE CALIBRACAO 92.50 MHz', SW / 2, 34);
+            }
+
+            function drawPirate() {
+                sctx.fillStyle = '#16040a'; sctx.fillRect(0, 0, SW, SH);
+                for (let i = 0; i < 5; i++) {
+                    const y = (state.time * 75 + i * 52) % SH;
+                    sctx.fillStyle = 'rgba(244,63,94,0.22)';
+                    sctx.fillRect(0, y, SW, 8);
+                }
+                const jx = (Math.random() - 0.5) * 3;
+                sctx.fillStyle = '#fb7185'; sctx.font = '22px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText('SINAL DA MEIA-NOITE', SW / 2 + jx, 54);
+                sctx.fillStyle = '#ffe4e6'; sctx.font = '14px VT323, monospace';
+                sctx.fillText('ESTACAO DE NUMEROS: 136.80 MHz', SW / 2 - jx, 108);
+                sctx.fillStyle = '#fda4af';
+                sctx.fillText('ELES TRANSMITEM NAS COSTAS', SW / 2 + jx, 146);
+                sctx.fillText('DO CANAL 09  (187.25 @ 190°)', SW / 2 - jx, 168);
+            }
+
+            function drawPager() {
+                sctx.fillStyle = '#071204'; sctx.fillRect(0, 0, SW, SH);
+                sctx.fillStyle = '#a3e635'; sctx.font = '16px VT323, monospace'; sctx.textAlign = 'left';
+                sctx.fillText('POCSAG RX // 169.90 MHz', 14, 24);
+                sctx.strokeStyle = 'rgba(163,230,53,0.35)';
+                sctx.beginPath(); sctx.moveTo(12, 32); sctx.lineTo(SW - 12, 32); sctx.stroke();
+                const msgs = [
+                    '[T1] SETOR 4: VERIFICAR CAM-02',
+                    '[T2] SUB-QUADRO EM 208.60 @ 125°',
+                    '[T1] CHAVE NUMBERS: 136.80 MHz',
+                    '[T3] STATUS: CO-CANAL ATIVO',
+                    '[T2] NAO DEIXAR RASTRO NO CH 09'
+                ];
+                const scroll = Math.floor(state.time * 0.7) % msgs.length;
+                for (let i = 0; i < 5; i++) {
+                    const m = msgs[(scroll + i) % msgs.length];
+                    sctx.fillStyle = i === 0 ? '#ecfccb' : '#a3e635';
+                    sctx.fillText(m, 14, 62 + i * 30);
+                }
+            }
+
+            function drawSubframe() {
+                sctx.fillStyle = '#0a0a0c'; sctx.fillRect(0, 0, SW, SH);
+                for (let y = 0; y < SH; y += 6) {
+                    const a = 0.04 + Math.random() * 0.08;
+                    sctx.fillStyle = `rgba(220,220,235,${a})`;
+                    sctx.fillRect(0, y, SW, 2);
+                }
+                const flash = (Math.floor(state.time * 0.8) % 5) === 0;
+                if (flash) {
+                    sctx.fillStyle = '#3b0764'; sctx.fillRect(16, 84, SW - 32, 72);
+                    sctx.strokeStyle = '#e879f9'; sctx.strokeRect(16, 84, SW - 32, 72);
+                    sctx.fillStyle = '#f5d0fe'; sctx.font = '15px VT323, monospace'; sctx.textAlign = 'center';
+                    sctx.fillText('CONEXAO DETECTADA:', SW / 2, 114);
+                    sctx.fillText('105.70 + 187.25 + 208.60', SW / 2, 138);
+                } else {
+                    const cx = SW / 2, cy = SH / 2;
+                    sctx.strokeStyle = '#d4d4d8'; sctx.lineWidth = 1.6;
+                    sctx.beginPath(); sctx.arc(cx, cy, 48, 0, Math.PI * 2); sctx.stroke();
+                    sctx.beginPath(); sctx.arc(cx, cy, 18, 0, Math.PI * 2); sctx.stroke();
+                    sctx.beginPath(); sctx.moveTo(cx - 64, cy); sctx.lineTo(cx + 64, cy);
+                    sctx.moveTo(cx, cy - 64); sctx.lineTo(cx, cy + 64); sctx.stroke();
+                }
+                const now = new Date();
+                const ts = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+                sctx.fillStyle = '#e5e7eb'; sctx.font = '14px VT323, monospace'; sctx.textAlign = 'left';
+                sctx.fillText(`SETOR 4 // CAM-02  ${ts}`, 12, 20);
+                sctx.fillStyle = '#f43f5e'; sctx.fillText('REC', SW - 38, 20);
+            }
+
+            function drawSstv() {
+                const y = state.sstvRow;
+                for (let x = 0; x < SW; x += 2) {
+                    const dist = Math.hypot(x - SW / 2, y - SH / 2);
+                    const ring = Math.sin(dist * 0.14) > 0;
+                    const grid = (x % 32 === 0 || y % 24 === 0);
+                    const noise = Math.random() > state.signalQuality;
+                    sstvCtx.fillStyle = noise ? '#0a2a1f' : (grid ? '#34d399' : (ring ? '#10b981' : '#064e3b'));
+                    sstvCtx.fillRect(x, y, 2, 1);
+                }
+                state.sstvRow = (state.sstvRow + 1) % SH;
+                sctx.drawImage(sstvCanvas, 0, 0);
+                sctx.fillStyle = '#86efac'; sctx.fillRect(0, state.sstvRow, SW, 2);
+                sctx.font = '14px VT323, monospace'; sctx.textAlign = 'left';
+                sctx.fillText('SSTV FAX // 118.40 MHz', 10, 18);
+            }
+
+            function drawNumbers() {
+                const p = state.currentProgram || { code: '42 - 19 - 07' };
+                sctx.fillStyle = '#180404'; sctx.fillRect(0, 0, SW, SH);
+                sctx.fillStyle = '#ef4444'; sctx.font = '26px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText('ESTACAO DE NUMEROS', SW / 2, 46);
+                sctx.font = '44px VT323, monospace';
+                sctx.fillStyle = '#fca5a5';
+                sctx.fillText(p.code, SW / 2, 128);
+                for (let i = 0; i < 16; i++) {
+                    const bh = ((Math.sin(state.time * 5 + i * 0.9) * 0.5 + 0.5) * 40) | 0;
+                    sctx.fillStyle = '#ef4444';
+                    sctx.fillRect(40 + i * 15, SH - 20 - bh, 10, bh);
+                }
+            }
+
+            function drawMotorEmi() {
+                sctx.fillStyle = '#090909'; sctx.fillRect(0, 0, SW, SH);
+                const off = (state.time * 90) % 28;
+                for (let y = -28; y < SH + 28; y += 28) {
+                    sctx.fillStyle = 'rgba(250,204,21,0.55)';
+                    sctx.fillRect(0, y + off, SW, 6);
+                }
+                sctx.fillStyle = '#facc15'; sctx.font = '16px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText('INTERFERENCIA INDUSTRIAL (EMI)', SW / 2, SH / 2);
+            }
+
+            function drawHarmonic() {
+                drawCh2();
+                sctx.fillStyle = 'rgba(0,0,0,0.62)'; sctx.fillRect(0, 0, SW, SH);
+                sctx.fillStyle = '#cbd5e1'; sctx.font = '14px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText('ECO / HARMONICO FRACO 164.30', SW / 2, 24);
+            }
+
+            function drawHidden187() {
+                sctx.fillStyle = '#12031f'; sctx.fillRect(0, 0, SW, SH);
+                sctx.strokeStyle = '#c084fc'; sctx.lineWidth = 2;
+                sctx.save(); sctx.translate(SW / 2, SH / 2); sctx.rotate(state.time * 0.4);
+                for (let i = 0; i < 6; i++) {
+                    sctx.rotate(Math.PI / 3);
+                    sctx.strokeRect(-42, -42, 84, 84);
+                }
+                sctx.restore();
+                sctx.fillStyle = '#e9d5ff'; sctx.font = '18px VT323, monospace'; sctx.textAlign = 'center';
+                sctx.fillText('ESTACAO OCULTA // 190 DEG', SW / 2, 32);
+                sctx.font = '13px VT323, monospace';
+                sctx.fillText('CO-CANAL COM CH 09 (187.25)', SW / 2, SH - 18);
+            }
+
+            function drawUserMedia(st) {
+                if (activeUserStationId !== st.id) {
+                    activeUserStationId = st.id;
+                    userMediaAudio.pause();
+                    userMediaVideo.pause();
+                    if (st.mediaType === 'video') {
+                        userMediaVideo.src = st.mediaUrl;
+                        userMediaVideo.muted = state.muted || !state.isOn;
+                        userMediaVideo.volume = Math.max(0, Math.min(1, state.volume / 100));
+                        userMediaVideo.play().catch(() => {});
+                    } else if (st.mediaType === 'image') {
+                        userMediaImage.src = st.mediaUrl;
+                    } else if (st.mediaType === 'audio') {
+                        userMediaAudio.src = st.mediaUrl;
+                        userMediaAudio.muted = state.muted || !state.isOn;
+                        userMediaAudio.volume = Math.max(0, Math.min(1, state.volume / 100));
+                        userMediaAudio.play().catch(() => {});
+                    }
+                }
+
+                if (st.mediaType === 'video') {
+                    userMediaVideo.muted = state.muted || !state.isOn;
+                    userMediaVideo.volume = Math.max(0, Math.min(1, state.volume / 100 * state.signalQuality));
+                    if (userMediaVideo.readyState >= 2) sctx.drawImage(userMediaVideo, 0, 0, SW, SH);
+                    else drawSnow(sctx, SW, SH, 0.85);
+                } else if (st.mediaType === 'image') {
+                    if (userMediaImage.complete && userMediaImage.naturalWidth > 0) sctx.drawImage(userMediaImage, 0, 0, SW, SH);
+                    else drawSnow(sctx, SW, SH, 0.85);
+                } else {
+                    userMediaAudio.muted = state.muted || !state.isOn;
+                    userMediaAudio.volume = Math.max(0, Math.min(1, state.volume / 100 * state.signalQuality));
+                    sctx.fillStyle = '#04140e'; sctx.fillRect(0, 0, SW, SH);
+                    sctx.fillStyle = '#34d399'; sctx.font = '18px VT323, monospace'; sctx.textAlign = 'center';
+                    sctx.fillText('TRANSMISSAO LOCAL (AUDIO)', SW / 2, 42);
+                    sctx.fillStyle = '#e5e7eb'; sctx.font = '15px VT323, monospace';
+                    sctx.fillText(st.label, SW / 2, 66);
+                    for (let i = 0; i < 16; i++) {
+                        const bar = 16 + Math.abs(Math.sin(state.time * 5.5 + i * 0.7)) * 105 * Math.max(0.2, state.signalQuality);
+                        const x = 28 + i * 16.5;
+                        sctx.fillStyle = bar > 90 ? '#ef4444' : (bar > 62 ? '#facc15' : '#34d399');
+                        sctx.fillRect(x, 200 - bar, 11, bar);
+                    }
+                }
+            }
+
+            function drawSnow(ctx, w, h, alpha) {
+                const buf = snowImg.data;
+                for (let i = 0; i < buf.length; i += 4) {
+                    const v = (Math.random() * 255) | 0;
+                    buf[i] = v; buf[i + 1] = v; buf[i + 2] = v; buf[i + 3] = 255;
+                }
+                snowCtx.putImageData(snowImg, 0, 0);
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.imageSmoothingEnabled = false;
+                ctx.drawImage(snowCanvas, 0, 0, w, h);
+                ctx.restore();
+            }
+
+            function renderPipeline() {
+                if (!state.dominant || !state.dominant.isUserMedia) {
+                    if (activeUserStationId !== null) {
+                        activeUserStationId = null;
+                        userMediaAudio.pause();
+                        userMediaVideo.pause();
+                    }
+                }
+
+                if (state.extMode === 'cam' || state.extMode === 'video') {
+                    sctx.drawImage(extVideo, 0, 0, SW, SH);
+                } else if (state.extMode === 'image') {
+                    sctx.drawImage(extImage, 0, 0, SW, SH);
+                } else if (!state.dominant || state.signalQuality < 0.08) {
+                    drawSnow(sctx, SW, SH, 1);
+                } else if (state.dominant.isUserMedia) {
+                    drawUserMedia(state.dominant);
+                } else {
+                    switch (state.dominant.id) {
+                        case 'tx_user': drawTxUser(false); break;
+                        case 'tx_harmonic': drawTxUser(true); break;
+                        case 'ch2': drawCh2(); break;
+                        case 'ch4': drawCh4(); break;
+                        case 'ch5': drawCh5(); break;
+                        case 'ch7': drawCh7(); break;
+                        case 'ch9': drawCh9(); break;
+                        case 'ch11': drawCh11(); break;
+                        case 'beacon': drawBeacon(); break;
+                        case 'carrier': drawCarrier(); break;
+                        case 'data_fsk': drawDataFsk(); break;
+                        case 'pirate': drawPirate(); break;
+                        case 'sstv': drawSstv(); break;
+                        case 'numbers': drawNumbers(); break;
+                        case 'motor': drawMotorEmi(); break;
+                        case 'harmonic': drawHarmonic(); break;
+                        case 'pager': drawPager(); break;
+                        case 'hidden': drawHidden187(); break;
+                        case 'subframe': drawSubframe(); break;
+                    }
+                }
+
+                pctx.fillStyle = '#000'; pctx.fillRect(0, 0, SW, SH);
+                const noise = state.extMode !== 'off' ? 0 : Math.max(0, 1 - state.signalQuality);
+                const vLoss = Math.abs(state.vHold) + (noise > 0.58 ? (noise - 0.58) * 55 : 0);
+                if (vLoss > 8) {
+                    state.vRoll = (state.vRoll + (state.vHold === 0 ? 2.8 : state.vHold * 0.14)) % SH;
+                    if (state.vRoll < 0) state.vRoll += SH;
+                } else state.vRoll = 0;
+
+                const ry = Math.floor(state.vRoll);
+                pctx.drawImage(sigCanvas, 0, ry);
+                if (ry > 0) {
+                    pctx.drawImage(sigCanvas, 0, ry - SH);
+                    pctx.fillStyle = 'rgba(0,0,0,0.86)';
+                    pctx.fillRect(0, ry - 4, SW, 8);
+                }
+
+                if (state.ghostLevel > 4) {
+                    const m = state.ghostLevel / 100;
+                    pctx.save(); pctx.globalAlpha = m * 0.42;
+                    pctx.drawImage(sigCanvas, m * 22, ry);
+                    if (ry > 0) pctx.drawImage(sigCanvas, m * 22, ry - SH);
+                    pctx.restore();
+                }
+
+                const hLoss = Math.abs(state.hHold) + (noise > 0.48 ? (noise - 0.48) * 42 : 0);
+                if (hLoss > 10) {
+                    const strips = 12, sh = SH / strips;
+                    for (let i = 0; i < strips; i++) {
+                        const y = i * sh;
+                        const shear = ((i / strips) - 0.5) * hLoss * 1.4 + Math.sin(state.time * 18 + i) * (hLoss * 0.18);
+                        pctx.drawImage(pctx.canvas, 0, y, SW, sh, shear, y, SW, sh);
+                    }
+                }
+
+                if (state.dotCrawl) {
+                    pctx.save(); pctx.globalAlpha = 0.08;
+                    pctx.fillStyle = '#ff00ff'; pctx.fillRect((state.time * 60) % 4, 0, 1, SH);
+                    pctx.restore();
+                }
+
+                if (noise > 0.04) drawSnow(pctx, SW, SH, noise * 0.72);
+
+                dctx.save();
+                dctx.fillStyle = '#020203'; dctx.fillRect(0, 0, DW, DH);
+
+                if (state.powerAnim > 0.005) {
+                    let sx = 1, sy = 1;
+                    if (state.powerAnim < 0.45) { sx = state.powerAnim / 0.45; sy = 0.015; }
+                    else { sx = 1; sy = 0.015 + ((state.powerAnim - 0.45) / 0.55) * 0.985; }
+
+                    dctx.translate(DW / 2, DH / 2); dctx.scale(sx, sy); dctx.translate(-DW / 2, -DH / 2);
+                    const effColor = Math.max(0, state.color * (state.extMode !== 'off' ? 1 : (0.1 + state.signalQuality * 0.9)));
+                    dctx.filter = `brightness(${state.brightness}%) contrast(${state.contrast}%) saturate(${effColor}%)`;
+                    dctx.drawImage(postCanvas, 0, 0, DW, DH);
+
+                    if (state.convergence > 0.1) {
+                        dctx.globalCompositeOperation = 'screen'; dctx.globalAlpha = 0.28;
+                        dctx.drawImage(postCanvas, -state.convergence * 2, 0, DW, DH);
+                        dctx.drawImage(postCanvas, state.convergence * 2, 0, DW, DH);
+                        dctx.globalAlpha = 1;
+                    }
+
+                    if (state.bloom) {
+                        bctx.drawImage(postCanvas, 0, 0, 80, 60);
+                        dctx.globalCompositeOperation = 'screen'; dctx.globalAlpha = 0.22;
+                        dctx.filter = 'blur(8px)'; dctx.drawImage(bloomCanvas, 0, 0, DW, DH);
+                    }
+                    dctx.filter = 'none'; dctx.globalCompositeOperation = 'source-over'; dctx.globalAlpha = 1;
+                }
+
+                if (!state.isOn && state.powerAnim > 0.01 && state.powerAnim < 0.5) {
+                    dctx.fillStyle = `rgba(220,255,235,${state.powerAnim * 2})`;
+                    dctx.beginPath(); dctx.arc(DW / 2, DH / 2, 10 + state.powerAnim * 20, 0, Math.PI * 2); dctx.fill();
+                }
+
+                dctx.restore();
+            }
+
+            // =========================================================
+            // UI & EVENTOS
+            // =========================================================
+            function syncTunerUi() {
+                sliderCoarse.value = state.coarseFreq.toFixed(2);
+                sliderFine.value = state.fineTune.toFixed(2);
+                sliderAnt.value = state.antAngle;
+                valCoarse.textContent = `${state.coarseFreq.toFixed(2)} MHz`;
+                valFine.textContent = `${state.fineTune >= 0 ? '+' : ''}${state.fineTune.toFixed(2)} MHz`;
+                panelFreqDisplay.textContent = state.isOn ? `${state.freq.toFixed(2)} MHz` : '---.-- MHz';
+                panelFineDisplay.textContent = `${state.fineTune >= 0 ? '+' : ''}${state.fineTune.toFixed(2)}`;
+                panelAntDisplay.textContent = `${state.antAngle}°`;
+                valAnt.textContent = `${state.antAngle}°`;
+                compassNeedle.style.transform = `translate(-50%, -100%) rotate(${state.antAngle}deg)`;
+            }
+
+            function showOsdChannel() {
+                if (!state.isOn) return;
+                const st = state.dominant;
+                osdChNum.textContent = state.extMode !== 'off' ? 'AV / CVBS' : (state.signalQuality > 0.25 && st ? (st.secret && !state.discovered.includes(st.id) ? 'SINAL ???' : st.label) : 'VHF');
+                osdFreq.textContent = state.extMode !== 'off' ? state.extMode.toUpperCase() : `${state.freq.toFixed(2)} MHz`;
+                osdChannel.style.opacity = '1';
+                clearTimeout(osdChTimer);
+                osdChTimer = setTimeout(() => { osdChannel.style.opacity = '0'; }, 2500);
+            }
+
+            function showOsdStatus(txt) {
+                if (!state.isOn) return;
+                osdStatus.textContent = txt;
+                osdStatus.style.opacity = '1';
+                clearTimeout(osdStTimer);
+                osdStTimer = setTimeout(() => { if (!state.muted) osdStatus.style.opacity = '0'; }, 2600);
+            }
+
+            function showOsdVolume() {
+                if (!state.isOn) return;
+                osdVolumeNum.textContent = state.muted ? 'MUDO' : state.volume;
+                osdVolumeBar.style.width = state.muted ? '0%' : `${state.volume}%`;
+                osdVolume.style.opacity = '1';
+                clearTimeout(osdVolTimer);
+                osdVolTimer = setTimeout(() => { osdVolume.style.opacity = '0'; }, 2000);
+            }
+
+            function togglePower() {
+                initAudio();
+                state.isOn = !state.isOn;
+                if (!state.isOn && audioCtx && masterGain) {
+                    const now = audioCtx.currentTime;
+                    [masterGain, noiseGain, hetGain, progGain, whineGain, humGain].forEach(g => {
+                        if (g) { g.gain.cancelScheduledValues(now); g.gain.setTargetAtTime(0, now, 0.01); }
+                    });
+                }
+                playClick(state.isOn ? 190 : 105, 0.08);
+                powerLed.classList.toggle('is-on', state.isOn);
+                powerLabel.textContent = state.isOn ? 'Ligada' : 'Standby';
+                btnPower.classList.toggle('is-on', state.isOn);
+                btnPowerText.textContent = state.isOn ? 'Desligar TV' : 'Ligar TV';
+                crtGlow.style.opacity = state.isOn ? '0.72' : '0';
+                if (state.isOn) showOsdChannel();
+                else { osdChannel.style.opacity = '0'; osdVolume.style.opacity = '0'; osdStatus.style.opacity = '0'; }
+                syncTunerUi();
+            }
+
+            function toggleMute() {
+                initAudio();
+                if (!state.isOn) return;
+                state.muted = !state.muted;
+                showOsdVolume();
+                if (state.muted) { osdStatus.textContent = 'MUDO'; osdStatus.style.opacity = '1'; }
+                else osdStatus.style.opacity = '0';
+            }
+
+            function tuneStep(delta) {
+                initAudio();
+                applyHardwareInput({ coarse: state.coarseFreq + delta });
+            }
+
+            btnNextBlock.addEventListener('click', () => {
+                initAudio();
+                state.blockOffset++;
+                state.lastBlockKey = '';
+                playClick(420, 0.05);
+                if (state.isOn && state.dominant?.hasSchedule) {
+                    state.currentProgram = buildProgramForStation(state.dominant.id);
+                    showOsdStatus(`BLOCO: ${state.currentProgram.title}`);
+                }
+            });
+
+            crtHousing.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const step = e.shiftKey ? 0.02 : 0.25;
+                tuneStep(e.deltaY < 0 ? step : -step);
+            }, { passive: false });
+
+            window.addEventListener('keydown', (e) => {
+                if (document.activeElement && (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'TEXTAREA')) return;
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') pong.up = true;
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') pong.down = true;
+                if (e.key === 'ArrowRight') tuneStep(e.shiftKey ? 0.02 : 0.25);
+                if (e.key === 'ArrowLeft') tuneStep(e.shiftKey ? -0.02 : -0.25);
+                if (e.key === 'p' || e.key === 'P') togglePower();
+                if (e.key === 'm' || e.key === 'M') toggleMute();
+            });
+            window.addEventListener('keyup', (e) => {
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') pong.up = false;
+                if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') pong.down = false;
+            });
+
+            btnPower.addEventListener('click', togglePower);
+            document.getElementById('btnMute').addEventListener('click', toggleMute);
+            document.getElementById('btnVolUp').addEventListener('click', () => { initAudio(); applyHardwareInput({ vol: state.volume + 5 }); });
+            document.getElementById('btnVolDown').addEventListener('click', () => { initAudio(); applyHardwareInput({ vol: state.volume - 5 }); });
+
+            btnAfc.addEventListener('click', () => {
+                initAudio();
+                state.afc = !state.afc;
+                btnAfc.textContent = state.afc ? 'AFC: ON' : 'AFC: OFF';
+                btnAfc.classList.toggle('text-emerald-400', state.afc);
+                btnAfc.classList.toggle('text-zinc-400', !state.afc);
+                showOsdStatus(state.afc ? 'AFC ON' : 'AFC OFF');
+            });
+
+            document.querySelectorAll('[data-freq]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    initAudio();
+                    applyHardwareInput({ coarse: parseFloat(btn.getAttribute('data-freq')), fine: 0 });
+                });
+            });
+
+            sliderCoarse.addEventListener('input', (e) => applyHardwareInput({ coarse: parseFloat(e.target.value) }));
+            sliderFine.addEventListener('input', (e) => applyHardwareInput({ fine: parseFloat(e.target.value) }));
+            sliderAnt.addEventListener('input', (e) => applyHardwareInput({ ant: parseInt(e.target.value, 10) }));
+            sliderMultipath.addEventListener('input', (e) => { state.manualMultipath = parseInt(e.target.value, 10); valMultipath.textContent = `${state.manualMultipath}%`; });
+            sliderHHold.addEventListener('input', (e) => { state.hHold = parseInt(e.target.value, 10); valHold.textContent = `${state.hHold} / ${state.vHold}`; });
+            sliderVHold.addEventListener('input', (e) => { state.vHold = parseInt(e.target.value, 10); valHold.textContent = `${state.hHold} / ${state.vHold}`; });
+            sliderConvergence.addEventListener('input', (e) => { state.convergence = parseFloat(e.target.value); valConvergence.textContent = `${state.convergence.toFixed(1)} px`; });
+            sliderBrightness.addEventListener('input', (e) => { state.brightness = parseInt(e.target.value, 10); valBrightness.textContent = `${state.brightness}%`; });
+            sliderContrast.addEventListener('input', (e) => { state.contrast = parseInt(e.target.value, 10); valContrast.textContent = `${state.contrast}%`; });
+            sliderWhine.addEventListener('input', (e) => { state.whineLevel = parseInt(e.target.value, 10); valWhine.textContent = `${state.whineLevel}%`; });
+            chkDotCrawl.addEventListener('change', (e) => { state.dotCrawl = e.target.checked; });
+            chkBloom.addEventListener('change', (e) => { state.bloom = e.target.checked; });
+
+            // Eventos do Transmissor TX-VHF
+            btnTxOnAir.addEventListener('click', () => {
+                initAudio();
+                txState.isLive = !txState.isLive;
+                playClick(txState.isLive ? 620 : 210, 0.07);
+                btnTxOnAir.classList.toggle('is-live', txState.isLive);
+                btnTxOnAir.textContent = txState.isLive ? 'ON AIR' : 'STANDBY';
+                txLed.classList.toggle('is-live', txState.isLive);
+                syncTxStation();
+                if (state.isOn) showOsdStatus(txState.isLive ? `TX NO AR: ${txState.freq.toFixed(2)} MHz` : 'TX EM STANDBY');
+            });
+
+            btnTxTuneToRx.addEventListener('click', () => {
+                initAudio();
+                if (!state.isOn) togglePower();
+                applyHardwareInput({ coarse: txState.freq, fine: 0, ant: txState.angle });
+            });
+
+            txSourceSelect.addEventListener('change', (e) => {
+                txState.source = e.target.value;
+                txTextInput.classList.toggle('hidden', txState.source !== 'text');
+                txFileWrap.classList.toggle('hidden', txState.source !== 'file');
+            });
+            txTextInput.addEventListener('input', (e) => { txState.text = e.target.value.toUpperCase(); });
+            txFileInput.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const url = URL.createObjectURL(file);
+                txState.mediaUrl = url;
+                if (file.type.startsWith('video/')) {
+                    txState.mediaType = 'video';
+                    txMediaVideo.src = url;
+                    txMediaVideo.play().catch(() => {});
+                } else {
+                    txState.mediaType = 'image';
+                    txMediaImage.src = url;
+                }
+            });
+            txModSelect.addEventListener('change', (e) => { txState.mod = e.target.value; syncTxStation(); });
+            sliderTxFreq.addEventListener('input', (e) => { txState.freq = parseFloat(e.target.value); valTxFreq.textContent = `${txState.freq.toFixed(2)} MHz`; syncTxStation(); });
+            sliderTxPower.addEventListener('input', (e) => { txState.powerW = parseInt(e.target.value, 10); valTxPower.textContent = `${txState.powerW} W`; syncTxStation(); });
+            sliderTxAngle.addEventListener('input', (e) => { txState.angle = parseInt(e.target.value, 10); valTxAngle.textContent = `${txState.angle}°`; syncTxStation(); });
+            sliderTxImpedance.addEventListener('input', (e) => { txState.impedance = parseInt(e.target.value, 10); valTxImpedance.textContent = `${txState.impedance} Ω`; syncTxStation(); });
+            chkTxHarmonicFilter.addEventListener('change', (e) => { txState.harmonicFilter = e.target.checked; syncTxStation(); });
+
+            document.getElementById('btnExtOff').addEventListener('click', () => {
+                if (activeStream) { activeStream.getTracks().forEach(t => t.stop()); activeStream = null; }
+                state.extMode = 'off';
+                showOsdChannel();
+            });
+            document.getElementById('btnExtCam').addEventListener('click', async () => {
+                initAudio();
+                try {
+                    activeStream = await navigator.mediaDevices.getUserMedia({ video: { width: SW, height: SH }, audio: false });
+                    extVideo.srcObject = activeStream;
+                    await extVideo.play();
+                    state.extMode = 'cam';
+                    showOsdChannel();
+                } catch { showOsdStatus('SEM WEBCAM'); }
+            });
+            extFileInput.addEventListener('change', (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                initAudio();
+                const url = URL.createObjectURL(file);
+                if (file.type.startsWith('video/')) { extVideo.srcObject = null; extVideo.src = url; extVideo.play(); state.extMode = 'video'; }
+                else if (file.type.startsWith('image/')) { extImage.src = url; state.extMode = 'image'; }
+                showOsdChannel();
+            });
+
+            function findFreeFrequency(seedRng, existingFreqs) {
+                for (let tries = 0; tries < 200; tries++) {
+                    const candidate = Number((57.0 + seedRng() * 156.0).toFixed(2));
+                    if (!existingFreqs.some(f => Math.abs(f - candidate) < 3.6)) return candidate;
+                }
+                return Number((58.0 + seedRng() * 152.0).toFixed(2));
+            }
+
+            extFolderInput.addEventListener('change', (e) => {
+                const files = Array.from(e.target.files || []).filter(f =>
+                    f.type.startsWith('video/') || f.type.startsWith('image/') || f.type.startsWith('audio/')
+                );
+                if (!files.length) return;
+                initAudio();
+
+                userObjectUrls.forEach(u => URL.revokeObjectURL(u));
+                userObjectUrls = [];
+                for (let i = STATIONS.length - 1; i >= 0; i--) {
+                    if (STATIONS[i].isUserMedia) STATIONS.splice(i, 1);
+                }
+                activeUserStationId = null;
+
+                const usedFreqs = STATIONS.map(s => s.freq);
+                files.slice(0, 12).forEach((file) => {
+                    const url = URL.createObjectURL(file);
+                    userObjectUrls.push(url);
+                    const rng = mulberry32(hashString(`${file.name}|${file.size}`));
+                    const freq = findFreeFrequency(rng, usedFreqs);
+                    usedFreqs.push(freq);
+                    const angle = Math.floor(rng() * 36) * 10;
+                    const mediaType = file.type.startsWith('video/') ? 'video' : (file.type.startsWith('image/') ? 'image' : 'audio');
+                    const cleanName = file.name.replace(/\.[^/.]+$/, '').toUpperCase().slice(0, 20);
+
+                    STATIONS.push({
+                        id: `user_${hashString(file.name + '_' + freq)}`,
+                        label: cleanName || 'ARQUIVO LOCAL',
+                        category: mediaType === 'video' ? 'ARQUIVO VÍDEO' : (mediaType === 'image' ? 'ARQUIVO FOTO' : 'ARQUIVO ÁUDIO'),
+                        freq, bw: 2.0, power: 0.88, angle, fading: 0.04, secret: true, hasSchedule: false,
+                        isUserMedia: true, mediaType, mediaUrl: url,
+                        ambient: mediaType === 'video' ? 'rgba(56,189,248,0.16)' : (mediaType === 'image' ? 'rgba(250,204,21,0.14)' : 'rgba(52,211,153,0.15)'),
+                        linkNote: `Mídia da pasta local (${file.name})`
+                    });
+                });
+
+                renderLogbook();
+                showOsdStatus(`${Math.min(12, files.length)} CANAIS DA PASTA NO AR!`);
+            });
+
+            document.getElementById('btnReset').addEventListener('click', () => {
+                state.fineTune = 0; state.manualMultipath = 0; state.hHold = 0; state.vHold = 0;
+                state.convergence = 0; state.brightness = 100; state.contrast = 108; state.whineLevel = 22;
+                sliderMultipath.value = 0; valMultipath.textContent = '0%';
+                sliderHHold.value = 0; sliderVHold.value = 0; valHold.textContent = '0 / 0';
+                sliderConvergence.value = 0; valConvergence.textContent = '0.0 px';
+                sliderBrightness.value = 100; valBrightness.textContent = '100%';
+                sliderContrast.value = 108; valContrast.textContent = '108%';
+                sliderWhine.value = 22; valWhine.textContent = '22%';
+                syncTunerUi();
+                showOsdStatus('RESET OK');
+            });
+
+            // =========================================================
+            // LOOP PRINCIPAL (60 FPS)
+            // =========================================================
+            let lastTime = 0;
+            function loop(ts) {
+                const dt = Math.min(0.05, (ts - lastTime) / 1000 || 0.016);
+                lastTime = ts;
+                state.time += dt;
+
+                const target = state.isOn ? 1 : 0;
+                state.powerAnim += (target - state.powerAnim) * Math.min(1, dt * (state.isOn ? 8 : 12));
+                if (!state.isOn && state.powerAnim < 0.004) state.powerAnim = 0;
+
+                if (state.isOn) {
+                    evaluateTuner(dt);
+                    hudSnr.textContent = `SNR: ${state.snrDb} dB`;
+                    hudGhost.textContent = `GHOST: ${state.ghostLevel}%`;
+                    const locked = state.signalQuality > 0.3 && Math.abs(state.hHold) < 18 && Math.abs(state.vHold) < 16;
+                    hudSync.textContent = locked ? 'SYNC: LOCK' : 'SYNC: LOSS';
+                    hudSync.className = locked ? 'text-cyan-400' : 'text-red-400';
+                    const amb = state.extMode !== 'off' ? 'rgba(100,160,210,0.14)' : (state.dominant?.ambient || 'rgba(80,80,90,0.08)');
+                    document.documentElement.style.setProperty('--ambient-color', amb);
+                    updateAudio();
+                } else {
+                    hudSnr.textContent = 'SNR: -- dB';
+                    hudGhost.textContent = 'GHOST: --%';
+                    hudSync.textContent = 'SYNC: OFF';
+                }
+
+                renderPipeline();
+                drawSpectrum();
+                requestAnimationFrame(loop);
+            }
+
+            window.addEventListener('load', () => {
+                syncTunerUi();
+                syncTxStation();
+                renderLogbook();
+                requestAnimationFrame(loop);
+            });
+        })();
+    </script>
+</body>
+</html>

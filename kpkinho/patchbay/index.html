@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PATCHBAY-84 // Painel de Roteamento</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <main class="pb-shell">
+    <header class="pb-head">
+      <div class="pb-brand">
+        <span class="led on"></span>
+        <div>
+          <h1>PATCHBAY-84</h1>
+          <span class="sub">SIGNAL ROUTING MATRIX // OUT → IN</span>
+        </div>
+      </div>
+
+      <div class="pb-actions">
+        <span id="route-count" class="badge">0 CABOS</span>
+        <button id="btn-default" type="button" class="mini-btn">DEFAULT / BYPASS</button>
+        <button id="btn-clear" type="button" class="mini-btn danger">LIMPAR</button>
+      </div>
+    </header>
+
+    <section class="pb-hint">
+      Clique ou arraste de uma saída (OUT) até uma entrada (IN). Clique num cabo plugado para desconectar.
+    </section>
+
+    <section class="pb-board" id="pb-board">
+      <svg id="cable-svg" class="cable-svg" aria-hidden="true"></svg>
+
+      <div class="jack-col out-col">
+        <div class="col-title">SAÍDAS (OUT)</div>
+        <div id="out-list" class="jack-list"></div>
+      </div>
+
+      <div class="jack-col in-col">
+        <div class="col-title">ENTRADAS (IN)</div>
+        <div id="in-list" class="jack-list"></div>
+      </div>
+    </section>
+
+    <footer class="pb-foot">
+      <span id="pb-status">Pronto para cabeamento.</span>
+      <span id="pb-active-from"></span>
+    </footer>
+  </main>
+
+  <script type="module" src="./js/patchbay.js"></script>
+</body>
+</html>
